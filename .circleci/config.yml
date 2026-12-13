@@ -4,11 +4,15 @@ orbs:
     coveralls: coveralls/coveralls@2.2.5
 jobs:
     build_test_job:
-        executor: node/default
+        executor:
+            name: node/default
+            tag: "26.15.0"
         steps:
             - checkout
             - run:
-                command: corepack enable
+                command: |
+                    sudo npm install --global corepack
+                    sudo corepack enable
             - node/install-packages:
                 pkg-manager: yarn
             - run:

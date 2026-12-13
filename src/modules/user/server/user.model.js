@@ -49,6 +49,7 @@ const UserSchema = Schema({
         enum: ["admin", "basic"],
         default: "basic"
     },
+    authVersion: { type: Number, default: 0 },
     date: {
         type: Date,
         default: Date.now

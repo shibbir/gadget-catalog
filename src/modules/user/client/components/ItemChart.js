@@ -12,7 +12,7 @@ export default function ItemChart() {
         { key: "2001-2010", value: "2001-2010", text: "2001-2010" }
     ];
 
-    const [yearRange, setYearRange] = useState(`${new Date().getFullYear()}-${new Date().getFullYear() + 9}`);
+    const [yearRange, setYearRange] = useState(options[0].value);
 
     const dispatch = useDispatch();
 
@@ -34,7 +34,7 @@ export default function ItemChart() {
         }
 
         if(items.length && years.length) {
-            Highcharts.chart("item-chart", {
+            const chart = Highcharts.chart("item-chart", {
                 chart: {
                     type: "column"
                 },
@@ -80,12 +80,13 @@ export default function ItemChart() {
                     enabled: false
                 }
             });
+            return () => chart.destroy();
         }
-    }, [itemsPerYear]);
+    }, [itemsPerYear, yearRange]);
 
     return (
         <>
-            <Select onChange={(event, data) => {setYearRange(data.value)}} options={options} defaultValue={options[0].value}/>
+            <Select onChange={(event, data) => {setYearRange(data.value)}} options={options} value={yearRange}/>
 
             <div id="item-chart"></div>
 

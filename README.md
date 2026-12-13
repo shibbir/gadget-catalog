@@ -67,6 +67,7 @@ This application requires [Tiny Cloud](https://www.tiny.cloud/) for managing ric
 Name | Mandatory | Description
 ------------ | ------------- | -------------
 PORT | Yes | On which port the web server will be listen to.
+APP_URL | Yes | Trusted public application URL used in password reset emails, for example `https://catalog.example.com`. HTTPS is required in production. Request headers are never used to construct reset links.
 MONGODB_URI | Yes | MongoDB connection string URI. For more details visit [here](https://docs.mongodb.com/manual/reference/connection-string/).
 TOKEN_SECRET | Yes | A secret string to generate an access token. Learn more from [here](https://jwt.io/introduction/).
 REFRESH_SECRET | Yes | A secret string to generate a refresh token. Learn more from [here](https://jwt.io/introduction/).
@@ -77,7 +78,12 @@ TINYCLOUD_API_KEY | Yes | Your TinyMCE API Key. For more details visit [here](ht
 SMTP_HOST, MAILER_ADDRESS, and MAILER_PASSWORD | Yes | Your mail server's smtp address and your email credentials. Learn more from [here](https://nodemailer.com/smtp/). If you want to use gmail to send emails you have to allow non secure apps to access gmail. You can do this by going to your gmail settings [here](https://myaccount.google.com/lesssecureapps).
 
 ## :rocket: Installation and bootstrapping
-> You need to have [Node.js](https://nodejs.org/en/) and [Yarn](https://yarnpkg.com/lang/en/) installed on your machine before running the followings:
+> Use Node.js 26.15.0 or a newer 26.x release. Install Corepack separately to use the project's pinned Yarn version:
+
+```bash
+npm install --global corepack
+corepack enable
+```
 
 ```bash
 $ yarn install      # install dependencies
@@ -103,4 +109,4 @@ If you find a bug, kindly open an issue [here](https://github.com/shibbir/gadget
 If you'd like to request a new feature, feel free to do so by opening an issue [here](https://github.com/shibbir/gadget-catalog/issues/new).
 
 ## :memo: License
-<a href="https://opensource.org/licenses/MIT">The MIT License.</a> Copyright &copy; 2026 [Shibbir Ahmed.](https://shibbir.io/)
+<a href="https://opensource.org/licenses/MIT">The MIT License.</a> Copyright &copy; 2027 [Shibbir Ahmed.](https://shibbir.io/)

@@ -1,22 +1,15 @@
-const fs = require("fs");
 const path = require("path");
 const webpack = require("webpack");
 const { CleanWebpackPlugin } = require("clean-webpack-plugin");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
 
-let env;
+require("dotenv").config({ quiet: true });
 
-if(fs.existsSync(path.join(process.cwd(), ".env"))) {
-    env = require("dotenv").config().parsed;
-} else {
-    env = process.env;
-}
-
-const envKeys = Object.keys(env).reduce((prev, next) => {
-    prev[`process.env.${next}`] = JSON.stringify(env[next]);
-    return prev;
-}, {});
+const envKeys = {
+    "process.env.RECAPTCHA_ENTERPRISE_SITE_KEY": JSON.stringify(process.env.RECAPTCHA_ENTERPRISE_SITE_KEY || ""),
+    "process.env.TINYCLOUD_API_KEY": JSON.stringify(process.env.TINYCLOUD_API_KEY || "")
+};
 
 module.exports = {
     entry: {
