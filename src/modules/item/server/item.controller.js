@@ -229,6 +229,27 @@ async function getItemCountByYearRange(req, res, next) {
     }
 }
 
+async function getSpendingInsights(req, res, next) {
+    try {
+        const totals = await Item.aggregate([
+            { $match: { createdBy: req.user._id, price: { $type: "number", $gte: 0 } } },
+            { $sort: { price: -1, _id: 1 } },
+            { $group: {
+                _id: "$currency",
+                total: { $sum: "$price" },
+                average: { $avg: "$price" },
+                pricedItems: { $sum: 1 },
+                highestItem: { $first: { id: "$_id", name: "$name", price: "$price" } }
+            } },
+            { $sort: { _id: 1 } }
+        ]);
+        res.json(totals.map(({ _id, ...total }) => ({ currency: _id, ...total })));
+    } catch(err) {
+        next(err);
+    }
+}
+
+exports.getSpendingInsights = getSpendingInsights;
 exports.getItem = getItem;
 exports.getItems = getItems;
 exports.createItem = createItem;

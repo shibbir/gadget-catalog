@@ -8,7 +8,7 @@ export default function PublicLayoutRoute() {
 
     return (
         loggedInUser ? (
-            <Navigate to={ location.state?.from?.pathname || "/" } state={{ from: location }} replace/>
+            <Navigate to={location.state?.from || "/"} replace/>
         ) : (
             <Outlet/>
         )

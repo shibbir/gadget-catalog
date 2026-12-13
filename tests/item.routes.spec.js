@@ -54,6 +54,37 @@ describe("Item Routes", function() {
         ]);
     });
 
+    test("Should summarize spending by currency, including zero prices and excluding other users", async () => {
+        const mongoose = require("mongoose");
+        const defaults = { categoryId: category._id, brandId: brand._id, createdBy: global.__USERID__, currency: "USD" };
+        const expensive = await Item.create({ ...defaults, name: "Premium Camera", price: 200 });
+        await Item.create([
+            { ...defaults, name: "Free Accessory", price: 0 },
+            { ...defaults, name: "Euro Lens", currency: "EUR", price: 90 },
+            { ...defaults, name: "Other Camera", price: 9000, createdBy: new mongoose.Types.ObjectId() }
+        ]);
+
+        const response = await request(app).get("/api/items/spending-insights")
+            .set("Cookie", [`access_token=s:${signed_access_token}`]);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual([
+            { currency: "EUR", total: 90, average: 90, pricedItems: 1,
+                highestItem: expect.objectContaining({ name: "Euro Lens", price: 90 }) },
+            { currency: "USD", total: 200, average: 100, pricedItems: 2,
+                highestItem: { id: expensive.id, name: "Premium Camera", price: 200 } }
+        ]);
+    });
+
+    test("Should return no spending when prices are missing and require authentication", async () => {
+        const response = await request(app).get("/api/items/spending-insights")
+            .set("Cookie", [`access_token=s:${signed_access_token}`]);
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual([]);
+        const anonymous = await request(app).get("/api/items/spending-insights");
+        expect(anonymous.statusCode).toBe(401);
+    });
+
     test("Should create a new item", async () => {
         const response = await request(app)
             .post("/api/items")

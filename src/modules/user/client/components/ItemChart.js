@@ -21,10 +21,11 @@ export default function ItemChart() {
         dispatch(fetchItemsByYearRange(startYear, endYear));
     }, [dispatch, yearRange]);
 
-    const itemsPerYear = useSelector(state => state.itemReducer.itemsPerYear) || {};
-    const isEmpty = obj => Object.keys(obj).length === 0;
+    const itemsPerYear = useSelector(state => state.itemReducer.itemsPerYear);
+    const hasItems = itemsPerYear && Object.keys(itemsPerYear).length > 0;
 
     useEffect(() => {
+        if(!itemsPerYear || !Object.keys(itemsPerYear).length) return;
         const years = [];
         const items = [];
 
@@ -36,38 +37,43 @@ export default function ItemChart() {
         if(items.length && years.length) {
             const chart = Highcharts.chart("item-chart", {
                 chart: {
-                    type: "column"
+                    type: "column",
+                    height: 300,
+                    backgroundColor: "transparent",
+                    style: { fontFamily: "inherit" }
                 },
                 title: {
-                    text: `Items purchased between year (${yearRange})`
+                    text: null
                 },
                 xAxis: {
                     categories: years,
-                    crosshair: true
+                    crosshair: true,
+                    lineColor: "#e8ecef",
+                    tickLength: 0
                 },
                 yAxis: {
                     min: 0,
                     title: {
-                        text: "Number of Items"
+                        text: null
                     },
-                    allowDecimals: false
+                    allowDecimals: false,
+                    gridLineColor: "#eef1f4"
                 },
                 tooltip: {
-                    headerFormat: '<span style="font-size:10px">{point.key}</span><table>',
-                    pointFormat: '<tr><td style="color:{series.color};padding:0">{series.name}: </td>' +
-                        '<td style="padding:0"><b>{point.y}</b></td></tr>',
-                    footerFormat: '</table>',
-                    shared: true,
-                    useHTML: true
+                    headerFormat: '<b>{point.key}</b><br/>',
+                    pointFormat: '{point.y} items'
                 },
                 plotOptions: {
                     column: {
                         pointPadding: 0.2,
-                        borderWidth: 0
+                        borderWidth: 0,
+                        borderRadius: 3,
+                        maxPointWidth: 40
                     }
                 },
                 series: [{
-                    name: "Total Items",
+                    name: "Items",
+                    color: "#008080",
                     data: items
                 }],
                 credits: {
@@ -86,15 +92,25 @@ export default function ItemChart() {
 
     return (
         <>
-            <Select onChange={(event, data) => {setYearRange(data.value)}} options={options} value={yearRange}/>
+            <div className="dashboard-chart-toolbar">
+                <span className="item-muted">Purchase year</span>
+                <Select
+                    compact
+                    aria-label="Purchase year range"
+                    onChange={(event, data) => setYearRange(data.value)}
+                    options={options}
+                    value={yearRange}
+                />
+            </div>
 
-            <div id="item-chart"></div>
+            <div id="item-chart" hidden={!hasItems}></div>
 
-            { isEmpty(itemsPerYear) &&
+            { !hasItems &&
                 <Segment placeholder basic>
                     <Header icon>
-                        <Icon name="warning sign"/>
-                        Not enough data is available to generate the report.
+                        <Icon name="chart bar outline"/>
+                        No purchases in this range.
+                        <Header.Subheader>Choose another year range to see your items.</Header.Subheader>
                     </Header>
                 </Segment>
             }

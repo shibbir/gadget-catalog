@@ -3,8 +3,7 @@ import { Link } from "react-router";
 import { Form, Formik } from "formik";
 import React, { useState } from "react";
 import { useDispatch } from "react-redux";
-import iziToast from "izitoast/dist/js/iziToast";
-import { Button, Segment, Header, Divider, Image, Modal, Message, Icon } from "semantic-ui-react";
+import { Button, Segment, Header, Image, Modal, Message, Grid } from "semantic-ui-react";
 
 import { login } from "../user.actions";
 import { executeRecaptcha } from "../../../core/client/recaptcha";
@@ -14,143 +13,181 @@ import IdentityProviders from "../../../core/client/components/IdentityProviders
 
 export default function Login() {
     const dispatch = useDispatch();
+    const [resetOpen, setResetOpen] = useState(false);
     const [emailSent, setEmailSent] = useState(false);
-    const [isPasswordResetModalActive, setIsPasswordResetModalActive] = useState(false);
-    const [forgotpasswordResponse, setForgotpasswordResponse] = useState("");
 
     return (
-        <div className="ui middle aligned center aligned grid">
-            <div style={{ maxWidth: "370px" }}>
-                <Header as="h2" className="teal center aligned">
-                    <Image src={`images/logo.png`}/>
-                    <div className="content">
-                        Log-in to your account
-                    </div>
-                </Header>
+        <Grid columns={1} centered padded textAlign="center" verticalAlign="middle">
+            <Grid.Column className="auth-panel">
+                <Segment className="auth-card">
+                    <Image centered size="mini" src="/images/logo.png" alt="Gadget Catalog"/>
+                    <Header as="h1" size="medium" textAlign="center">
+                        Welcome back
+                        <Header.Subheader>Sign in to your gadget collection.</Header.Subheader>
+                    </Header>
 
-                <Segment className="stacked">
                     <Formik
                         initialValues={{ email: "", password: "" }}
                         validationSchema={loginSchema}
-                        onSubmit={async(values, actions) => {
-                            dispatch(login({
-                                username: values.email,
-                                password: values.password,
-                                grant_type: "password",
-                                recaptcha_token: await executeRecaptcha("Login")
-                            })).catch(err => {
-                                iziToast.error({
-                                    timeout: 3000,
-                                    title: err.response.status,
-                                    message: err.response.data,
-                                    position: "topRight"
-                                });
-                            });
+                        onSubmit={async (values, actions) => {
+                            actions.setStatus(null);
 
-                            actions.setSubmitting(false);
+                            try {
+                                await dispatch(login({
+                                    username: values.email,
+                                    password: values.password,
+                                    grant_type: "password",
+                                    recaptcha_token: await executeRecaptcha("Login")
+                                }));
+                            } catch(error) {
+                                actions.setStatus(
+                                    typeof error.response?.data === "string"
+                                        ? error.response.data
+                                        : "Unable to sign in. Please try again."
+                                );
+                            }
                         }}
                     >
-                        <Form className="ui form">
-                            <TextInput attributes={{
-                                name: "email",
-                                type: "email",
-                                icon: "mail",
-                                placeholder: "Email address",
-                                autoComplete: "username"
-                            }}/>
+                        {({ isSubmitting, status }) => (
+                            <Form className={"ui form" + (status ? " error" : "")}>
+                                {status && (
+                                    <Message error size="small" role="alert" content={status}/>
+                                )}
 
-                            <TextInput attributes={{
-                                name: "password",
-                                type: "password",
-                                icon: "lock",
-                                placeholder: "Password",
-                                autoComplete: "current-password"
-                            }}/>
+                                <TextInput attributes={{
+                                    name: "email",
+                                    type: "email",
+                                    label: "Email",
+                                    placeholder: "you@example.com",
+                                    autoComplete: "username"
+                                }}/>
+                                <TextInput attributes={{
+                                    name: "password",
+                                    type: "password",
+                                    label: "Password",
+                                    autoComplete: "current-password"
+                                }}/>
 
-                            <Button fluid type="submit" className="large teal">Login</Button>
-                        </Form>
+                                <div className="auth-form-link">
+                                    <a
+                                        href="#forgot-password"
+                                        aria-haspopup="dialog"
+                                        onClick={event => {
+                                            event.preventDefault();
+                                            setEmailSent(false);
+                                            setResetOpen(true);
+                                        }}
+                                    >
+                                        Forgot password?
+                                    </a>
+                                </div>
+
+                                <Button
+                                    fluid
+                                    type="submit"
+                                    color="teal"
+                                    loading={isSubmitting}
+                                    disabled={isSubmitting}
+                                >
+                                    Sign in
+                                </Button>
+                            </Form>
+                        )}
                     </Formik>
 
-                    <button className="ui primary tertiary button" onClick={() => setIsPasswordResetModalActive(true)}>Forgot password?</button>
-
-                    <Modal dimmer="blurring" size="tiny" open={isPasswordResetModalActive}>
-                        { emailSent &&
-                            <Message info icon>
-                                <Icon name="mail"/>
-                                <Message.Content>
-                                    <Message.Header>Check your email</Message.Header>
-                                    We just sent an email to you with a link to reset your password!
-                                </Message.Content>
-                            </Message>
-                        }
-
-                        { forgotpasswordResponse &&
-                            <Message error icon>
-                                <Icon name="frown"/>
-                                <Message.Content>
-                                    <Message.Header>Attention!</Message.Header>
-                                    {forgotpasswordResponse}
-                                </Message.Content>
-                            </Message>
-                        }
-
-                        <Formik
-                            initialValues={{ email: "" }}
-                            validationSchema={forgotPasswordSchema}
-                            onSubmit={(values, actions) => {
-                                axios.post("/api/forgot-password", {...values}).then(() => {
-                                    setEmailSent(true);
-                                    setForgotpasswordResponse("");
-                                }).catch(error => {
-                                    setForgotpasswordResponse(error.response.data);
-                                });
-
-                                actions.resetForm();
-                                actions.setSubmitting(false);
-                            }}
-                        >
-                            <>
-                                <Modal.Header>Reset Your Password</Modal.Header>
-                                <Modal.Content>
-                                    <Modal.Description>
-                                        <p>Enter your email address to receive a link to reset your password.</p>
-                                        <Form id="passwordResetForm">
-                                            <TextInput attributes={{
-                                                name: "email",
-                                                type: "email",
-                                                icon: "mail",
-                                                placeholder: "E-mail address",
-                                                autoComplete: "username"
-                                            }}/>
-                                        </Form>
-                                    </Modal.Description>
-                                </Modal.Content>
-                                <Modal.Actions>
-                                    <Button color="black" onClick={() => {setIsPasswordResetModalActive(false); setEmailSent(false); setForgotpasswordResponse("");}}>
-                                        Close
-                                    </Button>
-                                    <Button
-                                        loading={false}
-                                        form="passwordResetForm"
-                                        type="submit"
-                                        positive
-                                        icon="arrow right"
-                                        labelPosition="right"
-                                        content="Send e-mail"
-                                    />
-                                </Modal.Actions>
-                            </>
-                        </Formik>
-                    </Modal>
-
-                    <Divider hidden/>
-                    Don&apos;t have an account? <Link to="/register">Sign up</Link>.
+                    <IdentityProviders/>
+                    <p className="auth-switch">
+                        New here? <Link to="/register">Create an account</Link>
+                    </p>
                 </Segment>
 
-                This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.
+                <p className="auth-note">
+                    Protected by reCAPTCHA. Google&apos;s <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.
+                </p>
+            </Grid.Column>
 
-                <IdentityProviders/>
-            </div>
-        </div>
+            <Modal
+                id="forgot-password"
+                size="tiny"
+                open={resetOpen}
+                closeIcon
+                onClose={() => setResetOpen(false)}
+                closeOnDimmerClick={false}
+            >
+                <Modal.Header>Forgot password?</Modal.Header>
+                <Modal.Content>
+                    {emailSent ? (
+                        <Message positive content="Check your inbox for a password reset link."/>
+                    ) : (
+                        <>
+                            <p className="item-muted">
+                                Enter your account email and we&apos;ll send you a reset link.
+                            </p>
+
+                            <Formik
+                                initialValues={{ email: "" }}
+                                validationSchema={forgotPasswordSchema}
+                                onSubmit={async (values, actions) => {
+                                    actions.setStatus(null);
+
+                                    try {
+                                        await axios.post("/api/forgot-password", values);
+                                        setEmailSent(true);
+                                    } catch(error) {
+                                        actions.setStatus(
+                                            typeof error.response?.data === "string"
+                                                ? error.response.data
+                                                : "Unable to send the email. Please try again."
+                                        );
+                                    }
+                                }}
+                            >
+                                {({ isSubmitting, status }) => (
+                                    <Form className={"ui form" + (status ? " error" : "")}>
+                                        {status && (
+                                            <Message error size="small" role="alert" content={status}/>
+                                        )}
+
+                                        <TextInput attributes={{
+                                            name: "email",
+                                            type: "email",
+                                            label: "Email",
+                                            placeholder: "you@example.com",
+                                            autoComplete: "email"
+                                        }}/>
+
+                                        <div className="form-actions">
+                                            <Button
+                                                type="button"
+                                                basic
+                                                size="small"
+                                                onClick={() => setResetOpen(false)}
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                color="teal"
+                                                size="small"
+                                                loading={isSubmitting}
+                                                disabled={isSubmitting}
+                                            >
+                                                Send reset link
+                                            </Button>
+                                        </div>
+                                    </Form>
+                                )}
+                            </Formik>
+                        </>
+                    )}
+                </Modal.Content>
+
+                {emailSent && (
+                    <Modal.Actions>
+                        <Button basic onClick={() => setResetOpen(false)}>Done</Button>
+                    </Modal.Actions>
+                )}
+            </Modal>
+        </Grid>
     );
 }

@@ -1,29 +1,23 @@
-import React from "react";
-import { Field, ErrorMessage } from "formik";
-import { Form, Icon } from "semantic-ui-react";
+import React, { useId } from "react";
+import { Field, ErrorMessage, useField } from "formik";
+import { Dropdown, Form, Icon, Label } from "semantic-ui-react";
 import { Editor } from "@tinymce/tinymce-react";
 
 export const TextInput = ({ attributes }) => {
+    const [field, meta] = useField(attributes.name);
+    const inputId = useId();
+    const error = meta.touched && meta.error;
     return (
-        <Form.Field required={attributes.required}>
-            { attributes.label && <label>{attributes.label}</label> }
-
-            { attributes.icon &&
-                <div className="ui fluid input left icon">
-                    <Icon name={attributes.icon}/>
-                    <Field type={attributes.type} name={attributes.name} placeholder={attributes.placeholder} autoComplete={attributes.autoComplete } />
-                </div>
-            }
-
-            { !attributes.icon &&
-                <div className="ui fluid input">
-                    <Field type={attributes.type} name={attributes.name} autoComplete={attributes.autoComplete }/>
-                </div>
-            }
-
-            <div className="field-validation-error">
-                <ErrorMessage name={attributes.name}/>
+        <Form.Field required={attributes.required} error={Boolean(error)}>
+            { attributes.label && <label htmlFor={inputId}>{attributes.label}</label> }
+            <div className={attributes.icon ? "ui fluid left icon input" : "ui fluid input"}>
+                {attributes.icon && <Icon name={attributes.icon}/>}
+                <input {...field} value={field.value ?? ""} id={inputId} type={attributes.type}
+                    placeholder={attributes.placeholder} autoComplete={attributes.autoComplete}
+                    aria-label={attributes.label ? undefined : attributes.placeholder || attributes.name}
+                    aria-invalid={Boolean(error)} aria-describedby={error ? inputId + "-error" : undefined}/>
             </div>
+            {error && <Label basic color="red" pointing role="alert" id={inputId + "-error"}>{error}</Label>}
         </Form.Field>
     );
 };
@@ -46,9 +40,9 @@ export const TextareaInput = ({ attributes }) => {
                 </div>
             }
 
-            <div className="field-validation-error">
-                <ErrorMessage name={attributes.name}/>
-            </div>
+            <ErrorMessage name={attributes.name}>
+                {message => <Label basic color="red" pointing role="alert">{message}</Label>}
+            </ErrorMessage>
         </Form.Field>
     );
 };
@@ -62,7 +56,7 @@ export const RichEditorInput = ({ attributes }) => {
                 apiKey={process.env.TINYCLOUD_API_KEY}
                 value={attributes.value}
                 init={{
-                    height: 400,
+                    height: 280,
                     menubar: false,
                     plugins: [
                         'advlist', 'autolink', 'lists', 'link',
@@ -85,33 +79,36 @@ export const RichEditorInput = ({ attributes }) => {
 };
 
 export const DropdownInput = ({ attributes }) => {
+    const [, meta, helpers] = useField(attributes.name);
+    const inputId = useId();
+    const error = meta.touched && meta.error;
+    const { label, required, ...dropdownProps } = attributes;
     return (
-        <Form.Field required={attributes.required}>
-            <Form.Select search {...attributes} options={attributes.options}/>
-
-            <div className="field-validation-error">
-                <ErrorMessage name={attributes.name} />
-            </div>
+        <Form.Field required={required} error={Boolean(error)}>
+            {label && <label id={inputId + "-label"}>{label}</label>}
+            <Dropdown selection search {...dropdownProps} onBlur={() => helpers.setTouched(true)}
+                aria-labelledby={label ? inputId + "-label" : undefined} aria-invalid={Boolean(error)}
+                aria-describedby={error ? inputId + "-error" : undefined}/>
+            {error && <Label basic color="red" pointing role="alert" id={inputId + "-error"}>{error}</Label>}
         </Form.Field>
     );
 };
 
 export const FileInput = ({ attributes }) => {
+    const inputId = useId();
     return (
         <Form.Field required={attributes.required}>
-            { attributes.label && <label>{attributes.label}</label> }
+            { attributes.label && <label htmlFor={inputId}>{attributes.label}</label> }
 
-            <div className="field" style={{margin: 0}}>
-                <div className="ui input">
-                    <input type="file" name={attributes.name} multiple={attributes.multiple} accept="image/*" onChange={attributes.onChange}/>
-                </div>
+            <div className="ui input">
+                <input id={inputId} type="file" name={attributes.name} multiple={attributes.multiple} accept="image/*" onChange={attributes.onChange}/>
             </div>
 
             <small>{attributes.info}</small>
 
-            <div className="field-validation-error">
-                <ErrorMessage name={attributes.name}/>
-            </div>
+            <ErrorMessage name={attributes.name}>
+                {message => <Label basic color="red" pointing role="alert">{message}</Label>}
+            </ErrorMessage>
 
         </Form.Field>
     );

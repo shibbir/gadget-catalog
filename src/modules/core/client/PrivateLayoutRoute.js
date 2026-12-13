@@ -21,7 +21,7 @@ export default function PrivateLayoutRoute() {
                 <Footer/>
             </>
         ) : (
-            <Navigate to="login" state={{ from: location }} replace/>
+            <Navigate to="/login" state={{ from: location }} replace/>
         )
     );
 }

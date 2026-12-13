@@ -18,6 +18,9 @@ module.exports = function(app) {
     app.route("/api/items/item-count")
         .get(jwtAuthentication, controller.getItemCountByYearRange);
 
+    app.route("/api/items/spending-insights")
+        .get(jwtAuthentication, controller.getSpendingInsights);
+
     app.route("/api/items/:id")
         .get(jwtAuthentication, controller.getItem)
         .put(jwtAuthentication, multer.fields([

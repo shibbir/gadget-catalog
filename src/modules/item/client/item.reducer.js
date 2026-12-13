@@ -16,7 +16,7 @@ export default function reducer(state=initialState, action) {
         }
         case Types.UPDATE_ITEM_IMAGE_FULFILLED:
         case Types.DELETE_ITEM_IMAGE_FULFILLED: {
-            return { ...state, item: { ...state.item, files: action.payload.data.files }};
+            return { ...state, item: { ...state.item, assets: action.payload.data.assets }};
         }
         case Types.GET_ITEMS_BY_YEAR_FULFILLED: {
             return { ...state, itemsPerYear: action.payload.data };

@@ -1,7 +1,7 @@
 import axios from "axios";
 import React, { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 
 import "fomantic-ui-css/semantic.css";
 import "izitoast/dist/css/iziToast.css";
@@ -19,19 +19,14 @@ import { getSignedInUserProfile } from "../../user/client/user.actions";
 
 import Item from "../../item/client/components/item.component";
 import Items from "../../item/client/components/items.component";
-import Brands from "../../brand/client/brands.component";
-import Categories from "../../category/client/components/categories.component";
 
 let refCount = 0;
 
 function setLoading(isLoading) {
-    if (isLoading) {
-        refCount++;
-        document.getElementById("loader").style = "display: block";
-    } else if (refCount > 0) {
-        refCount--;
-        if(refCount > 0) document.getElementById("loader").style = "display: block";
-        else document.getElementById("loader").style = "display: none";
+    refCount = Math.max(0, refCount + (isLoading ? 1 : -1));
+    const loader = document.getElementById("loader");
+    if(loader) {
+        loader.style.display = refCount > 0 ? "flex" : "none";
     }
 }
 
@@ -71,8 +66,8 @@ export default function App() {
                 <Route path="profile" element={<Profile/>}/>
                 <Route path="items" element={<Items/>}/>
                 <Route path="items/:id" element={<Item/>}/>
-                <Route path="brands" element={<Brands/>}/>
-                <Route path="categories" element={<Categories/>}/>
+                <Route path="brands" element={<Navigate to="/" replace/>}/>
+                <Route path="categories" element={<Navigate to="/" replace/>}/>
             </Route>
 
             <Route path="*" element={<NoMatch/>}/>
