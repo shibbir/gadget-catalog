@@ -2,6 +2,7 @@ const path = require("path");
 const fs = require("fs/promises");
 const mongoose = require("mongoose");
 const validator = require("validator");
+const sanitizeHtml = require("sanitize-html");
 const { format, parseISO } = require("date-fns");
 
 const Item = require("./item.model");
@@ -11,12 +12,14 @@ async function getItem(req, res, next) {
     const query = req.user.role === "admin" ? { _id: req.params.id } : { _id: req.params.id, createdBy: req.user._id };
 
     try {
-        const doc = await Item.findOne(query).populate("brand", "name").populate("category", "name").exec();
+        const doc = await Item.findOne(query).populate("brand", "name").populate("category", "name").lean();
 
         if(!doc) return res.sendStatus(404);
+        doc.id = doc._id.toString();
+        if(doc.category) doc.category.id = doc.category._id.toString();
 
         if(doc.description) {
-            doc.description = validator.unescape(doc.description);
+            doc.description = sanitizeHtml(validator.unescape(doc.description));
         }
 
         res.json(doc);
@@ -49,7 +52,8 @@ async function getItems(req, res, next) {
 
     try {
         const count = await Item.where(query).setOptions({ sanitizeFilter: true }).countDocuments();
-        const docs = await Item.find(query).setOptions({ sanitizeFilter: true }).sort({ purchaseDate: "descending" }).skip(skip).limit(limit);
+        const docs = await Item.find(query).setOptions({ sanitizeFilter: true }).sort({ purchaseDate: "descending" }).skip(skip).limit(limit).lean();
+        docs.forEach(doc => { doc.id = doc._id.toString(); });
 
         res.json({
             metadata: {
@@ -208,20 +212,18 @@ async function getItemCountByYearRange(req, res, next) {
     const endYear = req.query.end_year;
 
     try {
-        const docs = await Item.find({
-            createdBy: req.user._id,
-            purchaseDate: { $lte: new Date(endYear, 11, 31), $gte: new Date(startYear, 0, 1)}
-        }, "purchaseDate");
+        const counts = await Item.aggregate([
+            { $match: {
+                createdBy: req.user._id,
+                purchaseDate: { $lte: new Date(endYear, 11, 31), $gte: new Date(startYear, 0, 1) }
+            }},
+            { $group: {
+                _id: { $year: { date: "$purchaseDate", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+                count: { $sum: 1 }
+            }}
+        ]);
 
-        if(!docs) return res.sendStatus(203);
-
-        const data = {};
-
-        docs.forEach(function(doc) {
-            data[doc.purchaseDate.getFullYear()] = data[doc.purchaseDate.getFullYear()] !== undefined ? ++data[doc.purchaseDate.getFullYear()] : 1;
-        });
-
-        res.json(data);
+        res.json(Object.fromEntries(counts.map(({ _id, count }) => [_id, count])));
     } catch(err) {
         next(err);
     }

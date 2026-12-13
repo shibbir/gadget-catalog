@@ -17,13 +17,15 @@ module.exports = function(app) {
 
     app.get("/auth/facebook/callback", function(req, res, next) {
         passport.authenticate("facebook", function(err, user) {
-            if(err) {
-                return res.redirect(`/?provider=facebook&error=${err.message}`);
+            if(err || !user) {
+                return res.redirect("/?provider=facebook&error=Authentication%20failed");
             }
 
             res.cookie("access_token", generateAccessToken(user), {
                 expires: new Date(Date.now() + 8.64e+7),
                 httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "lax",
                 signed: true
             }).redirect("/");
         })(req, res, next);
@@ -37,13 +39,15 @@ module.exports = function(app) {
 
     app.get("/auth/google/callback", function(req, res, next) {
         passport.authenticate("google", function(err, user) {
-            if(err) {
-                return res.redirect(`/?provider=google&error=${err.message}`);
+            if(err || !user) {
+                return res.redirect("/?provider=google&error=Authentication%20failed");
             }
 
             res.cookie("access_token", generateAccessToken(user), {
                 expires: new Date(Date.now() + 8.64e+7),
                 httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "lax",
                 signed: true
             }).redirect("/");
         })(req, res, next);

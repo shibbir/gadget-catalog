@@ -116,7 +116,7 @@ async function changePassword(req, res) {
         }
 
         doc.local.password = doc.generateHash(req.body.newPassword);
-        doc.save();
+        await doc.save();
 
         res.status(200).send("Password changed successfully.");
     } catch {
@@ -142,16 +142,23 @@ async function forgotPassword(req, res, next) {
             }
         });
 
-        doc.local.resetPasswordToken = crypto.randomBytes(20).toString("hex");
+        const appUrl = new URL(process.env.APP_URL);
+        if(!["http:", "https:"].includes(appUrl.protocol) ||
+            (process.env.NODE_ENV === "production" && appUrl.protocol !== "https:")) {
+            throw new Error("APP_URL must be a trusted HTTP(S) URL, using HTTPS in production.");
+        }
+        const resetToken = crypto.randomBytes(32).toString("hex");
+        doc.local.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
         doc.local.resetPasswordExpires = Date.now() + 3600000;
 
         await doc.save();
 
         res.render("password-reset.html", {
             name: doc.displayName,
-            origin_url: req.headers.origin,
-            password_reset_url: `${req.headers.origin}/reset-password?token=${doc.local.resetPasswordToken}`
+            origin_url: appUrl.origin,
+            password_reset_url: `${appUrl.origin}/reset-password?token=${resetToken}`
         }, function(err, html) {
+            if(err) return next(err);
             transporter.sendMail({
                 from: `"Gadget Catalog" <${process.env.MAILER_ADDRESS}>`,
                 to: req.body.email,
@@ -170,20 +177,26 @@ async function forgotPassword(req, res, next) {
 
 async function resetPassword(req, res) {
     try {
-        const doc = User.findOne({
-            "local.resetPasswordToken": req.query.token,
+        const { newPassword, confirmNewPassword } = req.body;
+        if(typeof req.query.token !== "string" || !/^[a-f0-9]{64}$/.test(req.query.token)) return res.sendStatus(401);
+        if(typeof newPassword !== "string" || newPassword.length < 8 ||
+            Buffer.byteLength(newPassword, "utf8") > 72 || newPassword !== confirmNewPassword) return res.sendStatus(400);
+
+        const doc = await User.findOneAndUpdate({
+            "local.resetPasswordToken": crypto.createHash("sha256").update(req.query.token).digest("hex"),
             "local.resetPasswordExpires": {
                 $gt: Date.now()
             }
+        }, {
+            $set: { "local.password": new User().generateHash(newPassword) },
+            $unset: { "local.resetPasswordToken": 1, "local.resetPasswordExpires": 1, "local.refresh_token": 1 },
+            $inc: { authVersion: 1 }
         });
 
         if(!doc) return res.status(401).send("Account doesn't exist or the token has expired.");
 
-        if(req.body.newPassword !== req.body.confirmNewPassword) return res.sendStatus(400);
-
-        doc.local.password = doc.generateHash(req.body.newPassword);
-        doc.save();
-
+        res.clearCookie("access_token");
+        res.clearCookie("refresh_token");
         res.sendStatus(200);
     } catch {
         res.sendStatus(500);

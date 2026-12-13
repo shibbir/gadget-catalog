@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import DOMPurify from "dompurify";
 import { useSelector, useDispatch } from "react-redux";
 import { FormattedDate, FormattedNumber } from "react-intl";
 import { Link, useParams, useNavigate } from "react-router";
@@ -108,7 +109,7 @@ export default function ItemDetails() {
 
                             <Item.Description>
                                 { item.description &&
-                                    <div dangerouslySetInnerHTML={{ __html: item.description }}></div>
+                                    <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.description, { USE_PROFILES: { html: true } }) }}></div>
                                 }
                                 { !item.description &&
                                     <div>Not available at the moment.</div>

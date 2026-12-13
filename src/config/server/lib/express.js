@@ -4,6 +4,7 @@ const express = require("express");
 const hbs = require("express-hbs");
 const compression = require("compression");
 const cookieParser = require("cookie-parser");
+const cookieSession = require("cookie-session");
 
 module.exports = function() {
     const app = express();
@@ -21,6 +22,15 @@ module.exports = function() {
     app.set("port", process.env.PORT);
 
     app.enable("trust proxy");
+    app.use("/auth", cookieSession({
+        name: "oauth-state",
+        keys: [process.env.COOKIE_SECRET],
+        path: "/auth",
+        maxAge: 10 * 60 * 1000,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production"
+    }));
 
     app.locals.jsFiles = config.client.js;
     app.locals.cssFiles = config.client.css;

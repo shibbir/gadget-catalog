@@ -76,6 +76,9 @@ const ItemSchema = Schema({
     }
 }, { toJSON: { virtuals: true } });
 
+ItemSchema.index({ createdBy: 1, purchaseDate: -1 });
+ItemSchema.index({ purchaseDate: -1 });
+
 ItemSchema.virtual("category", {
     justOne: true,
     ref: "Category",

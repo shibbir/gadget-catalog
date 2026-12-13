@@ -18,7 +18,7 @@ module.exports = function() {
         try {
             const user = await User.findById(payload.id);
 
-            if(user) done(null, user);
+            if(user && (payload.version || 0) === (user.authVersion || 0)) done(null, user);
             else done(null, false);
         } catch(err) {
             done(err, false);

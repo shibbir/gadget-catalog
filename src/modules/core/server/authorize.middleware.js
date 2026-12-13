@@ -6,6 +6,7 @@ const User = require(path.join(process.cwd(), "src/modules/user/server/user.mode
 function generateAccessToken(doc) {
     return jwt.sign({
         id: doc._id,
+        version: doc.authVersion || 0,
     }, process.env.TOKEN_SECRET, {
         expiresIn: "1h",
         issuer: doc._id.toString()
@@ -15,6 +16,7 @@ function generateAccessToken(doc) {
 function generateRefreshToken(doc) {
     return jwt.sign({
         id: doc._id,
+        version: doc.authVersion || 0,
     }, process.env.REFRESH_SECRET, {
         expiresIn: "1d",
         issuer: doc._id.toString()
@@ -44,7 +46,7 @@ async function jwtAuthentication (req, res, next) {
                 const payload = jwt.verify(refresh_token, process.env.REFRESH_SECRET);
                 const doc = await User.findById(payload.id);
 
-                if(doc.local.refresh_token !== refresh_token) throw new Error();
+                if(!doc || (payload.version || 0) !== (doc.authVersion || 0) || doc.local.refresh_token !== refresh_token) throw new Error();
 
                 req.user = doc;
                 res.cookie("access_token", generateAccessToken(doc), { httpOnly: true, sameSite: true, signed: true });

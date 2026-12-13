@@ -66,7 +66,7 @@ async function updateBrand(req, res, next) {
         doc.name = req.body.name;
         doc.slug = convertToSlug(req.body.name);
 
-        doc.save();
+        await doc.save();
         res.json(doc);
     } catch(err) {
         next(err);
