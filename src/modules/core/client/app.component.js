@@ -50,7 +50,9 @@ export default function App() {
     const dispatch = useDispatch();
 
     useEffect(() => {
-        dispatch(getSignedInUserProfile());
+        dispatch(getSignedInUserProfile()).catch(() => {
+            // An expired or missing session leaves the public routes available.
+        });
     }, [dispatch]);
 
     return (

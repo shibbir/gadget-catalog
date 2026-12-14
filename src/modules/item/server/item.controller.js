@@ -172,7 +172,7 @@ async function updateImage(req, res, next) {
                 $set: { "assets.$[a].active": false, "assets.$[b].active": true }
             },
             {
-                new: true,
+                returnDocument: "after",
                 arrayFilters: [
                     { "a.active": true },
                     { "b._id": req.params.assetId }

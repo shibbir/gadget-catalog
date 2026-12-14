@@ -648,6 +648,12 @@ a.collection-card.ui.card:focus-visible,
     text-decoration: underline;
 }
 
+.site-footer .footer-links a:hover,
+.site-footer .footer-links a:focus-visible,
+.site-footer .footer-links a:active {
+    color: var(--chrome-text);
+}
+
 .site-footer a:focus-visible {
     outline: 2px solid #63d3c8;
     outline-offset: 3px;
@@ -942,12 +948,14 @@ html[data-theme="dark"] .ui.card > .content > .header,
 html[data-theme="dark"] .ui.card > .content > .description,
 html[data-theme="dark"] .ui.menu:not(.site-navbar) .item,
 html[data-theme="dark"] .ui.dropdown .menu > .item,
-html[data-theme="dark"] .ui.search > .results .result .title {
+html[data-theme="dark"] .ui.search > .results .result .title,
+html[data-theme="dark"] .ui.search > .results > .message .header {
     color: var(--text-color);
 }
 
 html[data-theme="dark"] .ui.card .meta,
 html[data-theme="dark"] .ui.search > .results .result .description,
+html[data-theme="dark"] .ui.search > .results > .message .description,
 html[data-theme="dark"] .ui.selection.dropdown > .default.text,
 html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder {

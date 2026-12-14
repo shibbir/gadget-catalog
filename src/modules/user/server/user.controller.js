@@ -228,10 +228,10 @@ async function disconnect(req, res, next) {
                     return res.status(502).send("Unable to disconnect Facebook. Please try again.");
                 }
             }
-            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {facebook: 1 }}, {new: true});
+            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {facebook: 1 }}, {returnDocument: "after"});
             res.json(formatProfile(doc.toJSON()));
         } else {
-            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {google: 1 }}, {new: true});
+            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {google: 1 }}, {returnDocument: "after"});
             res.json(formatProfile(doc.toJSON()));
         }
     } catch(err) {
@@ -268,7 +268,7 @@ async function deleteFacebookData(req, res, next) {
                 displayName: { $ifNull: ["$local.name", { $ifNull: ["$google.name", "Catalog user"] }] },
                 authVersion: { $add: [{ $ifNull: ["$authVersion", 0] }, 1] }
             }
-        }, { $unset: "facebook" }]);
+        }, { $unset: "facebook" }], { updatePipeline: true });
 
         const receipt = crypto.randomBytes(16).toString("hex");
         const proof = crypto.createHmac("sha256", secret).update(`facebook-deletion:${receipt}`).digest("hex");

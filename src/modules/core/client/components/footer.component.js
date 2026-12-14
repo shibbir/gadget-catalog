@@ -22,7 +22,7 @@ export default function Footer() {
                             by <a href="https://shibbir.io">Shibbir Ahmed</a>
                         </span>
                     </div>
-                    <List horizontal inverted className="footer-links">
+                    <List horizontal className="footer-links">
                         <List.Item>
                             <Icon name="github" aria-hidden="true"/>
                             <List.Content><a href="https://github.com/shibbir/gadget-catalog">GitHub</a></List.Content>

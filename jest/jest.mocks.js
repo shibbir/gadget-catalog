@@ -21,7 +21,7 @@ beforeAll(async () => {
     assertTestDatabaseUri(process.env.MONGODB_URI);
     if (mongoose.connection.readyState === 0) {
         mongoose.set("strictQuery", true);
-        await mongoose.connect(process.env.MONGODB_URI);
+        await mongoose.connect(process.env.MONGODB_URI, { runtimeAdapters: { os: require("node:os") } });
     }
     assertTestDatabase(mongoose.connection.name);
 });

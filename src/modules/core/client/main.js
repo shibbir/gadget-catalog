@@ -13,7 +13,7 @@ const root = createRoot(document.getElementById("app"));
 root.render(
     <Provider store={store}>
         <IntlProvider locale="en">
-            <BrowserRouter future={{ v7_startTransition: true }}>
+            <BrowserRouter>
                 <ThemeProvider>
                     <App/>
                 </ThemeProvider>
