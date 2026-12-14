@@ -10,7 +10,7 @@ jobs:
             - checkout
             - run:
                 command: |
-                    npm install --global corepack
+                    npm install --global --ignore-scripts corepack@0.37.0
                     corepack enable
             - node/install-packages:
                 pkg-manager: yarn

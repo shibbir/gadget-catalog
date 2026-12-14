@@ -81,7 +81,7 @@ SMTP_HOST, MAILER_ADDRESS, and MAILER_PASSWORD | Yes | Your mail server's smtp a
 > Use Node.js 26.15.0 or a newer 26.x release. Install Corepack separately to use the project's pinned Yarn version:
 
 ```bash
-npm install --global corepack
+npm install --global --ignore-scripts corepack@0.37.0
 corepack enable
 ```
 
