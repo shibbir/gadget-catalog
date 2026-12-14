@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, NavLink } from "react-router";
 import { Menu, Container, Icon, Image } from "semantic-ui-react";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar() {
     return (
@@ -12,6 +13,7 @@ export default function Navbar() {
                 <Menu.Item as={NavLink} to="/" end>Dashboard</Menu.Item>
                 <Menu.Item as={NavLink} to="/items">Items</Menu.Item>
                 <Menu.Menu position="right">
+                    <Menu.Item className="theme-toggle-item"><ThemeToggle/></Menu.Item>
                     <Menu.Item as={NavLink} to="/profile">
                         <Icon name="user outline"/>
                         My profile

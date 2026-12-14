@@ -14,6 +14,14 @@
     <meta property="og:description" content="A single page application for cataloging gadgets. Built with react, express, mongodb and much more."/>
     <meta property="og:image" content="https://res.cloudinary.com/shibbir/image/upload/v1572199793/gadget-catalog/blue-desktop-with-laptop-compact-discs.jpg"/>
 
+    <script>
+        (function() {
+            var theme;
+            try { theme = localStorage.getItem("gadget-catalog-theme"); } catch (error) {}
+            document.documentElement.dataset.theme = theme === "dark" || theme === "light"
+                ? theme : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        })();
+    </script>
     {{#each cssFiles}}<link rel="stylesheet" href="/{{this}}">{{/each}}
 </head>
 <body>

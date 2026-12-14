@@ -59,14 +59,7 @@ module.exports = function(app) {
 
     app.put("/api/reset-password", controller.resetPassword);
 
-    app.post("/auth/facebook/data-deletion-request-callback", function(req, res) {
-        const { signed_request } = req.body;
+    app.post("/auth/facebook/data-deletion-request-callback", controller.deleteFacebookData);
 
-        const [ encoded_signature, payload ] = signed_request.split(".", 2);
-
-        res.json({
-            url: "https://gadget-catalog-io.herokuapp.com/",
-            confirmation_code: ""
-        });
-    });
+    app.get("/auth/facebook/data-deletion-status", controller.facebookDeletionStatus);
 };

@@ -30,11 +30,32 @@ describe.each(["google", "facebook"])("%s OAuth", provider => {
         expect(await User.countDocuments()).toBe(2);
     });
 
-    test("Should not link a matching email to an existing account", async () => {
-        expect(await verify(provider, profileFor(provider, global.__USERNAME__))).toBe(false);
+    test("Should link a matching email to an existing local account", async () => {
+        const original = await User.findById(global.__USERID__);
+        const user = await verify(provider, profileFor(provider, global.__USERNAME__));
+        expect(user.id).toBe(global.__USERID__);
         const admin = await User.findById(global.__USERID__);
-        expect(admin[provider]?.id).toBeUndefined();
+        expect(admin[provider].id).toBe(`${provider}-user`);
+        expect(admin[provider].accessToken).toBe("access-token");
+        expect(admin.local.toObject()).toEqual(original.local.toObject());
+        expect(admin.displayName).toBe(original.displayName);
+        expect(admin.role).toBe(original.role);
         expect(await User.countDocuments()).toBe(1);
+    });
+
+    test("Should link a matching email to the other social provider and retain both sign-in methods", async () => {
+        const otherProvider = provider === "google" ? "facebook" : "google";
+        const original = await verify(otherProvider, profileFor(otherProvider));
+        const user = await verify(provider, profileFor(provider));
+        expect(user.id).toBe(original.id);
+        const saved = await User.findById(original.id);
+        expect(saved[otherProvider].toObject()).toEqual(original[otherProvider].toObject());
+        expect(saved[provider].id).toBe(`${provider}-user`);
+        expect(saved[provider].email).toBe("social@example.com");
+        expect(saved[provider].accessToken).toBe("access-token");
+        expect((await verify(otherProvider, profileFor(otherProvider))).id).toBe(original.id);
+        expect((await verify(provider, profileFor(provider))).id).toBe(original.id);
+        expect(await User.countDocuments()).toBe(2);
     });
 
     test.each(["mismatched", "different browser"])("Should reject %s OAuth state before exchanging a code", async kind => {

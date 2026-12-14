@@ -11,13 +11,18 @@ module.exports = function() {
     }, function(accessToken, refreshToken, profile, done) {
         const { id, displayName, emails } = profile;
         const email = emails?.[0]?.value;
+
         if(typeof id !== "string" || !id || typeof email !== "string" || !email || emails[0].verified !== true) {
             return done(null, false, { message: "A verified Google email is required." });
         }
 
         process.nextTick(async function() {
             try {
-                const user = await User.findOne({ "google.id": id });
+                const user = await User.findOne({ $or: [
+                    { "google.id": id },
+                    { "facebook.email": email },
+                    { "local.email": email }
+                ]});
 
                 if(user) {
                     user.google = { id, email, accessToken, name: displayName };
@@ -25,11 +30,6 @@ module.exports = function() {
                     await user.save();
                     done(null, user);
                 } else {
-                    const existing = await User.findOne({ $or: [
-                        { "local.email": email }, { "facebook.email": email }, { "google.email": email }
-                    ]});
-                    if(existing) return done(null, false, { message: "Sign in using your existing account provider." });
-
                     let user = new User({
                         displayName: displayName,
                         google: {

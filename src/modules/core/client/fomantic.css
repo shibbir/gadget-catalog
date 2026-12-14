@@ -1,0 +1,26 @@
+/* Add styles for new widgets here; preserve upstream order and React component dependencies. */
+@import "fomantic-ui-css/components/reset.css";
+@import "fomantic-ui-css/components/site.css";
+@import "fomantic-ui-css/components/button.css";
+@import "fomantic-ui-css/components/container.css";
+@import "fomantic-ui-css/components/divider.css";
+@import "fomantic-ui-css/components/header.css";
+@import "fomantic-ui-css/components/icon.css";
+@import "fomantic-ui-css/components/image.css";
+@import "fomantic-ui-css/components/input.css";
+@import "fomantic-ui-css/components/label.css";
+@import "fomantic-ui-css/components/list.css";
+@import "fomantic-ui-css/components/loader.css";
+@import "fomantic-ui-css/components/segment.css";
+@import "fomantic-ui-css/components/breadcrumb.css";
+@import "fomantic-ui-css/components/form.css";
+@import "fomantic-ui-css/components/grid.css";
+@import "fomantic-ui-css/components/menu.css";
+@import "fomantic-ui-css/components/message.css";
+@import "fomantic-ui-css/components/table.css";
+@import "fomantic-ui-css/components/card.css";
+@import "fomantic-ui-css/components/dimmer.css";
+@import "fomantic-ui-css/components/dropdown.css";
+@import "fomantic-ui-css/components/modal.css";
+@import "fomantic-ui-css/components/search.css";
+@import "fomantic-ui-css/components/transition.css";

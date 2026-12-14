@@ -27,7 +27,10 @@ export default function Dashboard() {
                     Dashboard
                     <Header.Subheader>A closer look at your gadget collection.</Header.Subheader>
                 </Header>
-                <Button as={Link} to="/items" basic size="small" content="View items" icon="arrow right"/>
+                <Button as={Link} to="/items" basic size="small">
+                    View items
+                    <Icon name="arrow right" className="right"/>
+                </Button>
             </div>
 
             <div className="dashboard-summary">

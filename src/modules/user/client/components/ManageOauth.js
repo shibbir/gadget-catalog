@@ -33,7 +33,7 @@ export default function ManageOauth() {
                                 {loggedInUser[provider.key]?.email || "Not connected"}
                             </List.Description>
                             { loggedInUser[provider.key]?.email && <>
-                                <Button basic size="mini" disabled={signInMethods < 2}
+                                <Button color="red" size="mini" disabled={signInMethods < 2}
                                     onClick={() => onRemoveOauthProvider(provider.key)}>Disconnect</Button>
                                 {signInMethods < 2 && <p className="item-muted">Keep at least one sign-in method connected.</p>}
                             </> }

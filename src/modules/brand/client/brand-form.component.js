@@ -38,7 +38,7 @@ function BrandForm({id, onClose} = {}) {
             }}
         >
             {formikProps => (
-                <Form className={"ui form" + (formikProps.status ? " error" : "")}>
+                <Form className={"ui small form" + (formikProps.status ? " error" : "")}>
                     {formikProps.status && <Message error size="small" role="alert" content={formikProps.status}/>}
                     <TextInput attributes={{
                         type: "text",

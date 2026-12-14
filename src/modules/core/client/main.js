@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router";
 
 import store from "./store";
 import App from "./app.component";
+import { ThemeProvider } from "./ThemeProvider";
 
 const root = createRoot(document.getElementById("app"));
 
@@ -13,7 +14,9 @@ root.render(
     <Provider store={store}>
         <IntlProvider locale="en">
             <BrowserRouter future={{ v7_startTransition: true }}>
-                <App/>
+                <ThemeProvider>
+                    <App/>
+                </ThemeProvider>
             </BrowserRouter>
         </IntlProvider>
     </Provider>

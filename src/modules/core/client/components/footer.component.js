@@ -22,15 +22,18 @@ export default function Footer() {
                             by <a href="https://shibbir.io">Shibbir Ahmed</a>
                         </span>
                     </div>
-                    <List horizontal link inverted className="footer-links">
-                        <List.Item as="a" href="https://github.com/shibbir/gadget-catalog">
-                            <Icon name="github"/> GitHub
+                    <List horizontal inverted className="footer-links">
+                        <List.Item>
+                            <Icon name="github" aria-hidden="true"/>
+                            <List.Content><a href="https://github.com/shibbir/gadget-catalog">GitHub</a></List.Content>
                         </List.Item>
-                        <List.Item as="a" href="https://github.com/shibbir/gadget-catalog/issues">
-                            <Icon name="bug"/> Report an issue
+                        <List.Item>
+                            <Icon name="bug" aria-hidden="true"/>
+                            <List.Content><a href="https://github.com/shibbir/gadget-catalog/issues">Report an issue</a></List.Content>
                         </List.Item>
-                        <List.Item as="a" rel="license" href="https://github.com/shibbir/gadget-catalog/blob/master/LICENSE">
-                            <Icon name="balance scale"/> MIT License
+                        <List.Item>
+                            <Icon name="balance scale" aria-hidden="true"/>
+                            <List.Content><a rel="license" href="https://github.com/shibbir/gadget-catalog/blob/master/LICENSE">MIT License</a></List.Content>
                         </List.Item>
                     </List>
                 </div>

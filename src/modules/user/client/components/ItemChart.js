@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { Select, Icon, Segment, Header } from "semantic-ui-react";
 
 import { fetchItemsByYearRange } from "../../../item/client/item.actions";
+import chartTheme from "../../../core/client/chartTheme";
 
 export default function ItemChart() {
     const options = [
@@ -46,20 +47,21 @@ export default function ItemChart() {
                     text: null
                 },
                 xAxis: {
+                    ...chartTheme.xAxis,
                     categories: years,
                     crosshair: true,
-                    lineColor: "#e8ecef",
                     tickLength: 0
                 },
                 yAxis: {
+                    ...chartTheme.yAxis,
                     min: 0,
                     title: {
                         text: null
                     },
-                    allowDecimals: false,
-                    gridLineColor: "#eef1f4"
+                    allowDecimals: false
                 },
                 tooltip: {
+                    ...chartTheme.tooltip,
                     headerFormat: '<b>{point.key}</b><br/>',
                     pointFormat: '{point.y} items'
                 },
@@ -73,7 +75,7 @@ export default function ItemChart() {
                 },
                 series: [{
                     name: "Items",
-                    color: "#008080",
+                    color: "var(--accent)",
                     data: items
                 }],
                 credits: {

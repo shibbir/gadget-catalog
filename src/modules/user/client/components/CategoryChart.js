@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import React, { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { Icon, Segment, Header, Button } from "semantic-ui-react";
+import chartTheme from "../../../core/client/chartTheme";
 
 export default function CategoryChart() {
     const chartRef = useRef(null);
@@ -28,8 +29,8 @@ export default function CategoryChart() {
                 chart: {
                     backgroundColor: "transparent",
                     style: { fontFamily: "inherit" },
-                    height: 480,
-                    spacing: [24, 24, 24, 24],
+                    height: 420,
+                    spacing: [20, 20, 20, 20],
                     plotBackgroundColor: null,
                     plotBorderWidth: null,
                     plotShadow: false
@@ -38,6 +39,7 @@ export default function CategoryChart() {
                     text: null
                 },
                 tooltip: {
+                    ...chartTheme.tooltip,
                     pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>'
                 },
                 plotOptions: {
@@ -45,7 +47,8 @@ export default function CategoryChart() {
                         allowPointSelect: true,
                         cursor: "pointer",
                         dataLabels: {
-                            enabled: true
+                            enabled: true,
+                            style: { color: "var(--text-color)", textOutline: "none" }
                         },
                         showInLegend: true
                     }
@@ -56,6 +59,7 @@ export default function CategoryChart() {
                     colorByPoint: true,
                     data
                 }],
+                legend: chartTheme.legend,
                 credits: {
                     enabled: false
                 },

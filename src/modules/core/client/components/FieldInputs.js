@@ -2,6 +2,7 @@ import React, { useId } from "react";
 import { Field, ErrorMessage, useField } from "formik";
 import { Dropdown, Form, Icon, Label } from "semantic-ui-react";
 import { Editor } from "@tinymce/tinymce-react";
+import { useTheme } from "../ThemeProvider";
 
 export const TextInput = ({ attributes }) => {
     const [field, meta] = useField(attributes.name);
@@ -48,14 +49,18 @@ export const TextareaInput = ({ attributes }) => {
 };
 
 export const RichEditorInput = ({ attributes }) => {
+    const { theme } = useTheme();
     return (
         <Form.Field required={attributes.required}>
             { attributes.label && <label>{attributes.label}</label> }
 
             <Editor
+                key={theme}
                 apiKey={process.env.TINYCLOUD_API_KEY}
                 value={attributes.value}
                 init={{
+                    skin: theme === "dark" ? "oxide-dark" : "oxide",
+                    content_css: theme === "dark" ? "dark" : "default",
                     height: 280,
                     menubar: false,
                     plugins: [

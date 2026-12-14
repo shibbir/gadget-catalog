@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
-import { Button, Header, Icon, Message, Modal, Search, Segment } from "semantic-ui-react";
+import { Button, Header, Icon, Message, Modal, Search, Segment, TransitionablePortal } from "semantic-ui-react";
 
 import { getBrands } from "./brand.actions";
 import BrandForm from "./brand-form.component";
@@ -97,16 +97,21 @@ export default function BrandPanel() {
                     </div>
                 )}
             </div>
-            <Modal
-                size="tiny"
+            <TransitionablePortal
                 open={brandId !== undefined}
-                closeIcon
-                onClose={() => setBrandId(undefined)}
-                closeOnDimmerClick={false}
+                transition={{ animation: "scale", duration: 400 }}
             >
-                <Modal.Header>{brandId ? "Edit brand" : "Add brand"}</Modal.Header>
-                <Modal.Content><BrandForm id={brandId} onClose={() => setBrandId(undefined)}/></Modal.Content>
-            </Modal>
+                <Modal
+                    size="tiny"
+                    open={true}
+                    closeIcon
+                    onClose={() => setBrandId(undefined)}
+                    closeOnDimmerClick={false}
+                >
+                    <Modal.Header>{brandId ? "Edit brand" : "Add brand"}</Modal.Header>
+                    <Modal.Content><BrandForm id={brandId} onClose={() => setBrandId(undefined)}/></Modal.Content>
+                </Modal>
+            </TransitionablePortal>
         </Segment>
     );
 }

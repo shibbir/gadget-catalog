@@ -3,7 +3,7 @@ import React, { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { Navigate, Route, Routes } from "react-router";
 
-import "fomantic-ui-css/semantic.css";
+import "./fomantic.css";
 import "izitoast/dist/css/iziToast.css";
 import "./app.component.css";
 
