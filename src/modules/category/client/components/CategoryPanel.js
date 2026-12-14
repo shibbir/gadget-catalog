@@ -33,6 +33,10 @@ export default function CategoryPanel() {
         description: `${category.items?.length || 0} items`
     })) : [];
 
+    const categoryLabel = filteredCategories.length === 1 ? "category" : "categories";
+    const countSuffix = query.trim() ? " found" : " available";
+    const countMessage = loading ? "Loading categories…" : `${filteredCategories.length} ${categoryLabel}${countSuffix}`;
+
     return (
         <Segment className="dashboard-panel directory-panel">
             <div className="directory-panel-heading">
@@ -64,7 +68,7 @@ export default function CategoryPanel() {
             />
             {failed && <Message negative size="small" content="Unable to load categories. Refresh to try again."/>}
             <div className="directory-list-count" aria-live="polite">
-                {loading ? "Loading categories…" : `${filteredCategories.length} ${filteredCategories.length === 1 ? "category" : "categories"}${query.trim() ? " found" : " available"}`}
+                {countMessage}
             </div>
             <div className="directory-panel-list" role="region" aria-label="Categories" tabIndex={0}>
                 <ul>

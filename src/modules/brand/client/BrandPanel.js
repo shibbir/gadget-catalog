@@ -33,6 +33,10 @@ export default function BrandPanel() {
         description: `${brand.items?.length || 0} items`
     })) : [];
 
+    const brandLabel = filteredBrands.length === 1 ? "brand" : "brands";
+    const countSuffix = query.trim() ? " found" : " available";
+    const countMessage = loading ? "Loading brands…" : `${filteredBrands.length} ${brandLabel}${countSuffix}`;
+
     return (
         <Segment className="dashboard-panel directory-panel">
             <div className="directory-panel-heading">
@@ -64,7 +68,7 @@ export default function BrandPanel() {
             />
             {failed && <Message negative size="small" content="Unable to load brands. Refresh to try again."/>}
             <div className="directory-list-count" aria-live="polite">
-                {loading ? "Loading brands…" : `${filteredBrands.length} ${filteredBrands.length === 1 ? "brand" : "brands"}${query.trim() ? " found" : " available"}`}
+                {countMessage}
             </div>
             <div className="directory-panel-list" role="region" aria-label="Brands" tabIndex={0}>
                 <ul>

@@ -1,5 +1,5 @@
 import queryString from "query-string";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { FormattedDate, FormattedNumber } from "react-intl";
 import { useSelector, useDispatch } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -13,6 +13,7 @@ export default function Items() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
+    const filterId = useId();
 
     const [filterModal, setFilterModal] = useState(false);
     const [itemFormVisibleState, setItemFormVisibleState] = useState(false);
@@ -160,51 +161,47 @@ export default function Items() {
                         <Modal.Description>
                             <Form onSubmit={filter}>
                                 <Form.Group widths="equal">
-                                    <Form.Field>
-                                        <label>Category</label>
-                                        <Form.Select
-                                            placeholder="Choose an option"
-                                            name="categoryId"
-                                            options={categoryOptions}
-                                            value={categoryId}
-                                            onChange={(event, data) => {setCategoryId(data.value)}}
-                                        />
-                                    </Form.Field>
-
-                                    <Form.Field>
-                                        <label>Brand</label>
-                                        <Form.Select
-                                            placeholder="Choose an option"
-                                            name="brandId"
-                                            options={brandOptions}
-                                            value={brandId}
-                                            onChange={(event, data) => {setBrandId(data.value)}}
-                                        />
-                                    </Form.Field>
+                                    <Form.Select
+                                        id={`${filterId}-category`}
+                                        label={{ children: "Category", id: `${filterId}-category-label` }}
+                                        aria-labelledby={`${filterId}-category-label`}
+                                        placeholder="Choose an option"
+                                        name="categoryId"
+                                        options={categoryOptions}
+                                        value={categoryId}
+                                        onChange={(event, data) => {setCategoryId(data.value)}}
+                                    />
+                                    <Form.Select
+                                        id={`${filterId}-brand`}
+                                        label={{ children: "Brand", id: `${filterId}-brand-label` }}
+                                        aria-labelledby={`${filterId}-brand-label`}
+                                        placeholder="Choose an option"
+                                        name="brandId"
+                                        options={brandOptions}
+                                        value={brandId}
+                                        onChange={(event, data) => {setBrandId(data.value)}}
+                                    />
                                 </Form.Group>
 
                                 <Form.Group widths="equal">
-                                    <Form.Field>
-                                        <label>Start Date</label>
-                                        <Form.Input
-                                            type="date"
-                                            placeholder="Choose a date"
-                                            name="startDate"
-                                            value={startDate}
-                                            onChange={(event, data) => {setStartDate(data.value)}}
-                                        />
-                                    </Form.Field>
-
-                                    <Form.Field>
-                                        <label>End Date</label>
-                                        <Form.Input
-                                            type="date"
-                                            placeholder="Choose a date"
-                                            name="endDate"
-                                            value={endDate}
-                                            onChange={(event, data) => {setEndDate(data.value)}}
-                                        />
-                                    </Form.Field>
+                                    <Form.Input
+                                        id={`${filterId}-start-date`}
+                                        label="Start Date"
+                                        type="date"
+                                        placeholder="Choose a date"
+                                        name="startDate"
+                                        value={startDate}
+                                        onChange={(event, data) => {setStartDate(data.value)}}
+                                    />
+                                    <Form.Input
+                                        id={`${filterId}-end-date`}
+                                        label="End Date"
+                                        type="date"
+                                        placeholder="Choose a date"
+                                        name="endDate"
+                                        value={endDate}
+                                        onChange={(event, data) => {setEndDate(data.value)}}
+                                    />
                                 </Form.Group>
 
                                 <div className="form-actions">

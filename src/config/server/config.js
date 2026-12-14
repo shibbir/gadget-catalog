@@ -1,7 +1,7 @@
 const glob = require("glob");
 
 const getGlobbedPaths = function (globPatterns, exclude) {
-    const urlRegex = new RegExp("^(?:[a-z]+:)?\/\/", "i");
+    const urlRegex = /^(?:[a-z]+:)?\/\//i;
 
     let output = [];
 

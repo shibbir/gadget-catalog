@@ -255,6 +255,57 @@ a.collection-card.ui.card:focus-visible,
     height: auto;
 }
 
+.item-specifications > :first-child {
+    margin-top: 0;
+}
+
+.item-specifications > :last-child {
+    margin-bottom: 0;
+}
+
+.item-specifications h3 {
+    margin: 1.5rem 0 0.65rem;
+    font-size: 1rem;
+}
+
+.item-specifications p,
+.item-specifications li {
+    line-height: 1.65;
+}
+
+.item-specifications ul {
+    padding-left: 1.25rem;
+}
+
+.item-specifications li + li {
+    margin-top: 0.4rem;
+}
+
+.item-specifications table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.item-specifications th,
+.item-specifications td {
+    padding: 0.65rem 0;
+    vertical-align: top;
+    text-align: left;
+    border-bottom: 1px solid var(--surface-border);
+}
+
+.item-specifications th {
+    width: 42%;
+    padding-right: 1rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.item-specifications tr:last-child > * {
+    border-bottom: 0;
+}
+
 .item-card-preview {
     height: 10rem;
 }
@@ -977,6 +1028,23 @@ html[data-theme="dark"] .ui.form input:focus,
 html[data-theme="dark"] .ui.form textarea:focus,
 html[data-theme="dark"] .ui.selection.dropdown.active {
     border-color: var(--accent);
+}
+
+html[data-theme="dark"] .ui.form .field.field input:is(:-webkit-autofill, :autofill) {
+    box-shadow: inset 0 0 0 100px var(--autofill-background, var(--input-background)) !important;
+    -webkit-text-fill-color: var(--autofill-text, var(--text-color));
+    caret-color: var(--autofill-text, var(--text-color));
+    border-color: var(--autofill-border, var(--surface-border)) !important;
+}
+
+html[data-theme="dark"] .ui.form .field.field input:is(:-webkit-autofill, :autofill):focus {
+    border-color: var(--autofill-border, var(--accent)) !important;
+}
+
+html[data-theme="dark"] .ui.form .error.field {
+    --autofill-background: #3c252c;
+    --autofill-text: #ffb4bc;
+    --autofill-border: #bf737e;
 }
 
 html[data-theme="dark"] .ui.dropdown .menu > .item:hover,

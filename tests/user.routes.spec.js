@@ -13,6 +13,19 @@ const access_token = jwt.sign({ id: global.__USERID__ }, process.env.TOKEN_SECRE
 const signed_access_token = cookie.sign(access_token, process.env.COOKIE_SECRET);
 
 describe("User Routes", function() {
+    test("Should validate local email addresses and reject oversized input", () => {
+        for(const [email, valid] of [
+            ["user@example.com", true],
+            ["user+catalog@example.com", true],
+            ["user@example", false],
+            ["user@@example.com", false],
+            ["a".repeat(20000), false]
+        ]) {
+            const user = new User({ displayName: "Test User", local: { email } });
+            expect(Boolean(user.validateSync()?.errors["local.email"])).toBe(!valid);
+        }
+    });
+
     test("Should verify and complete Facebook data deletion with a working receipt", async () => {
         await User.updateOne({ _id: global.__USERID__ }, {
             $set: { facebook: { id: "123456", name: "Facebook name", email: "facebook@example.com", accessToken: "test-token" } }

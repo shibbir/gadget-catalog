@@ -1,12 +1,16 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const { isEmail } = require("validator");
 const Schema = mongoose.Schema;
 
 const UserSchema = Schema({
     local: {
         email: {
             type: String,
-            match: [/.+@.+\..+/],
+            validate: {
+                validator: value => isEmail(value),
+                message: "Enter a valid email address."
+            },
             required() { return !this.facebook && !this.google; }
         },
         password: {
