@@ -212,13 +212,26 @@ async function disconnect(req, res, next) {
         if(!req.query.provider) return res.sendStatus(400);
 
         if(req.query.provider === "facebook") {
-            await axios.delete(`https://graph.facebook.com/${req.user.facebook.id}/permissions?access_token=${req.user.facebook.accessToken}`);
-            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {facebook: 1 }}, {new: true});
+            if(!req.user.facebook?.id) return res.status(400).send("Facebook is not connected.");
 
+            if(!(req.user.local?.email && req.user.local?.password) && !req.user.google?.id) {
+                return res.status(400).send("Keep at least one sign-in method connected.");
+            }
+
+            try {
+                await axios.delete(`https://graph.facebook.com/${req.user.facebook.id}/permissions`, {
+                    headers: { Authorization: `Bearer ${req.user.facebook.accessToken}` },
+                    timeout: 10000
+                });
+            } catch(err) {
+                if(err.response?.data?.error?.code !== 190) {
+                    return res.status(502).send("Unable to disconnect Facebook. Please try again.");
+                }
+            }
+            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {facebook: 1 }}, {returnDocument: "after"});
             res.json(formatProfile(doc.toJSON()));
         } else {
-            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {google: 1 }}, {new: true});
-
+            const doc = await User.findOneAndUpdate({_id: req.user._id}, {$unset: {google: 1 }}, {returnDocument: "after"});
             res.json(formatProfile(doc.toJSON()));
         }
     } catch(err) {
@@ -226,6 +239,63 @@ async function disconnect(req, res, next) {
     }
 }
 
+async function deleteFacebookData(req, res, next) {
+    try {
+        const secret = process.env.FACEBOOK_CLIENT_SECRET;
+        if(!secret || !process.env.APP_URL) return res.sendStatus(503);
+
+        const signedRequest = req.body?.signed_request;
+        if(typeof signedRequest !== "string" || !/^[\w-]+\.[\w-]+$/.test(signedRequest)) return res.sendStatus(400);
+
+        const [signature, payload] = signedRequest.split(".");
+        const expected = crypto.createHmac("sha256", secret).update(payload).digest();
+        const actual = Buffer.from(signature, "base64url");
+        if(actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return res.sendStatus(400);
+
+        let data;
+        try {
+            data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+        } catch {
+            return res.sendStatus(400);
+        }
+
+        if(data?.algorithm !== "HMAC-SHA256" || typeof data.user_id !== "string" || !/^\d+$/.test(data.user_id)) {
+            return res.sendStatus(400);
+        }
+        const statusUrl = new URL("/auth/facebook/data-deletion-status", process.env.APP_URL);
+        await User.updateMany({ "facebook.id": data.user_id }, [{
+            $set: {
+                displayName: { $ifNull: ["$local.name", { $ifNull: ["$google.name", "Catalog user"] }] },
+                authVersion: { $add: [{ $ifNull: ["$authVersion", 0] }, 1] }
+            }
+        }, { $unset: "facebook" }], { updatePipeline: true });
+
+        const receipt = crypto.randomBytes(16).toString("hex");
+        const proof = crypto.createHmac("sha256", secret).update(`facebook-deletion:${receipt}`).digest("hex");
+        const confirmationCode = receipt + proof;
+        statusUrl.searchParams.set("code", confirmationCode);
+
+        res.json({ url: statusUrl.href, confirmation_code: confirmationCode });
+    } catch(err) {
+        next(err);
+    }
+}
+
+function facebookDeletionStatus(req, res) {
+    res.set("Cache-Control", "no-store");
+    const code = req.query.code;
+
+    if(!process.env.FACEBOOK_CLIENT_SECRET) return res.sendStatus(503);
+    if(typeof code !== "string" || !/^[a-f0-9]{96}$/.test(code)) return res.sendStatus(404);
+
+    const expected = crypto.createHmac("sha256", process.env.FACEBOOK_CLIENT_SECRET).update(`facebook-deletion:${code.slice(0, 32)}`).digest();
+    if(!crypto.timingSafeEqual(Buffer.from(code.slice(32), "hex"), expected)) return res.sendStatus(404);
+
+    res.type("text").send("Completed: Facebook profile data and credentials have been deleted.");
+}
+
+exports.deleteFacebookData = deleteFacebookData;
+exports.facebookDeletionStatus = facebookDeletionStatus;
 exports.register = register;
 exports.login = login;
 exports.logout = logout;

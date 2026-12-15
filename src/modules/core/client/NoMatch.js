@@ -1,17 +1,20 @@
 import React from "react";
 import { Container, Icon, Header, Divider, Segment, Button } from "semantic-ui-react";
+import ThemeToggle from "./components/ThemeToggle";
 
 export default function NoMatch() {
     return (
         <Container>
+            <div className="auth-theme-controls"><ThemeToggle/></div>
             <Divider hidden/>
             <Segment placeholder>
-                <Header icon>
-                    <Icon name="search" color="red"/>
-                    The page you are looking for might have been removed had its name changed or is temporarily unavailable.
+                <Header as="h1" icon size="medium">
+                    <Icon name="search" color="teal"/>
+                    Page not found
+                    <Header.Subheader>This page may have moved or is no longer available.</Header.Subheader>
                 </Header>
                 <Segment.Inline>
-                    <Button primary href="/">GO HOME</Button>
+                    <Button color="teal" size="small" href="/">Go to dashboard</Button>
                 </Segment.Inline>
             </Segment>
         </Container>

@@ -3,16 +3,15 @@ import React, { useEffect } from "react";
 import { format, parseISO } from "date-fns";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams, useNavigate } from "react-router";
-import { Divider, Button, Form as SemanticUIForm } from "semantic-ui-react";
+import { Button, Message, Form as SemanticUIForm } from "semantic-ui-react";
 
-import Types from "../item.types";
 import { itemSchema } from "../item.schema";
 import { getBrands } from "../../../brand/client/brand.actions";
 import { createItem, updateItem, getItem } from "../item.actions";
 import { getCategories } from "../../../category/client/category.actions";
 import { TextInput, RichEditorInput, DropdownInput, FileInput } from "../../../core/client/components/FieldInputs";
 
-export default function ItemForm() {
+export default function ItemForm({onClose} = {}) {
     const { id } = useParams();
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -26,7 +25,8 @@ export default function ItemForm() {
         if(id) dispatch(getItem(id));
     }, [id, dispatch]);
 
-    const item = useSelector(state => state.itemReducer.item);
+    const storedItem = useSelector(state => state.itemReducer.item);
+    const item = id && storedItem?._id === id ? storedItem : null;
     const brands = useSelector(state => state.brandReducer.brands);
     const categories = useSelector(state => state.categoryReducer.categories);
 
@@ -71,50 +71,28 @@ export default function ItemForm() {
             displayName="ItemForm"
             enableReinitialize={true}
             validationSchema={itemSchema}
-            onSubmit={(values, actions) => {
+            onSubmit={async (values, actions) => {
+                actions.setStatus(null);
                 const formData = new FormData();
-
-                if(values.images) {
-                    for(let index = 0; index < values.images.length; index++) {
-                        formData.append("images", values.images[index]);
-                    }
-                    delete values.images;
-                }
-
-                if(values.invoice) {
-                    formData.append("invoice", values.invoice);
-                    delete values.invoice;
-                }
-
-                for(const key in values) {
-                    if(values[key] && values.hasOwnProperty(key)) {
-                        formData.append(key, values[key]);
+                for(const [key, value] of Object.entries(values)) {
+                    if(key === "images") {
+                        for(const file of value || []) formData.append(key, file);
+                    } else if(value !== "" && value !== null && value !== undefined) {
+                        formData.append(key, value);
                     }
                 }
-
-                if(id) {
-                    dispatch(updateItem(formData, id)).then(result => {
-                        const { type } = result.action;
-
-                        if(type === Types.PUT_ITEM_FULFILLED) {
-                            window.location.reload();
-                        }
-                    });
-                } else {
-                    dispatch(createItem(formData)).then(result => {
-                        const { type, payload } = result.action;
-
-                        if(type === Types.POST_ITEM_FULFILLED) {
-                            navigate(`/items/${payload.data._id}`);
-                        }
-                    });
+                try {
+                    const result = await dispatch(id ? updateItem(formData, id) : createItem(formData));
+                    if(id) window.location.reload();
+                    else navigate(`/items/${result.action.payload.data._id}`);
+                } catch(error) {
+                    actions.setStatus(typeof error.response?.data === "string" ? error.response.data : "Unable to save the item. Please try again.");
                 }
-
-                actions.setSubmitting(false);
             }}
         >
             {formikProps => (
-                <Form onSubmit={formikProps.handleSubmit} className="ui form" encType="multipart/form-data">
+                <Form className={"ui form" + (formikProps.status ? " error" : "")} encType="multipart/form-data">
+                    {formikProps.status && <Message error size="small" role="alert" content={formikProps.status}/>}
                     <TextInput attributes={{
                         type: "text",
                         name: "name",
@@ -203,13 +181,11 @@ export default function ItemForm() {
                         onChange: event => {formikProps.setFieldValue("invoice", event.currentTarget.files[0])}
                     }}/>
 
-                    <Divider hidden/>
-
-                    <Button.Group>
-                        <Button type="submit" positive disabled={formikProps.isSubmitting}>Save changes</Button>
-                        <Button.Or/>
-                        <Button type="reset" disabled={formikProps.isSubmitting}>Reset</Button>
-                    </Button.Group>
+                    <div className="form-actions">
+                        {onClose && <Button type="button" basic size="small" disabled={formikProps.isSubmitting} onClick={onClose}>Close</Button>}
+                        <Button type="reset" basic size="small" disabled={formikProps.isSubmitting}>Reset</Button>
+                        <Button type="submit" color="teal" size="small" loading={formikProps.isSubmitting} disabled={formikProps.isSubmitting}>{id ? "Save changes" : "Add item"}</Button>
+                    </div>
                 </Form>
             )}
         </Formik>

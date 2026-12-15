@@ -1,14 +1,14 @@
 import { Form, Formik } from "formik";
 import React, { useEffect } from "react";
 import iziToast from "izitoast/dist/js/iziToast";
-import { Divider, Button } from "semantic-ui-react";
+import { Button, Message } from "semantic-ui-react";
 import { useSelector, useDispatch } from "react-redux";
 
 import CategorySchema from "../category.schema";
 import { createCategory, updateCategory, getCategory } from "../category.actions";
 import { TextInput } from "../../../core/client/components/FieldInputs";
 
-export default function CategoryForm({id} = props) {
+export default function CategoryForm({id, onClose} = {}) {
     const dispatch = useDispatch();
 
     useEffect(() => {
@@ -22,49 +22,37 @@ export default function CategoryForm({id} = props) {
     return (
         <Formik
             initialValues={{
-                name: id && category ? category.name : "",
-                group: id && category ? category.group : ""
+                name: id && category?._id === id ? category.name : ""
             }}
             displayName="CategoryForm"
             enableReinitialize={true}
             validationSchema={CategorySchema}
-            onSubmit={(values, actions) => {
-                if(id) {
-                    dispatch(updateCategory(values, id)).then(function() {
-                        iziToast["success"]({
-                            timeout: 3000,
-                            message: "Your changes are saved.",
-                            position: "bottomRight"
-                        });
-                    });
-                } else {
-                    dispatch(createCategory(values)).then(function() {
-                        iziToast["success"]({
-                            timeout: 3000,
-                            message: "Your changes are saved.",
-                            position: "bottomRight"
-                        });
-                        actions.resetForm();
-                    });
+            onSubmit={async (values, actions) => {
+                actions.setStatus(null);
+                try {
+                    await dispatch(id ? updateCategory(values, id) : createCategory(values));
+                    if(!id) actions.resetForm();
+                    iziToast.success({ message: "Your changes are saved.", position: "bottomRight", timeout: 3000 });
+                } catch(error) {
+                    actions.setStatus(typeof error.response?.data === "string" ? error.response.data : "Unable to save the category. Please try again.");
                 }
-
-                actions.setSubmitting(false);
             }}
         >
             {formikProps => (
-                <Form onSubmit={formikProps.handleSubmit} className="ui form">
+                <Form className={"ui form" + (formikProps.status ? " error" : "")}>
+                    {formikProps.status && <Message error size="small" role="alert" content={formikProps.status}/>}
                     <TextInput attributes={{
                         type: "text",
                         name: "name",
                         label: "Name",
+                        placeholder: "e.g. Cameras",
                         required: true
                     }}/>
-                    <Divider hidden/>
-                    <Button.Group>
-                        <Button type="submit" positive disabled={formikProps.isSubmitting}>Save changes</Button>
-                        <Button.Or/>
-                        <Button type="reset" disabled={formikProps.isSubmitting}>Reset</Button>
-                    </Button.Group>
+                    <div className="form-actions">
+                        {onClose && <Button type="button" basic size="small" disabled={formikProps.isSubmitting} onClick={onClose}>Close</Button>}
+                        <Button type="reset" basic size="small" disabled={formikProps.isSubmitting}>Reset</Button>
+                        <Button type="submit" color="teal" size="small" loading={formikProps.isSubmitting} disabled={formikProps.isSubmitting}>{id ? "Save changes" : "Add category"}</Button>
+                    </div>
                 </Form>
             )}
         </Formik>

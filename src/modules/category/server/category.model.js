@@ -22,9 +22,8 @@ CategorySchema.virtual("items", {
     foreignField: "categoryId"
 });
 
-CategorySchema.pre("save", function (next) {
+CategorySchema.pre("save", function () {
     this.slug = convertToSlug(this.name);
-    next();
 });
 
 module.exports = mongoose.model("Category", CategorySchema);

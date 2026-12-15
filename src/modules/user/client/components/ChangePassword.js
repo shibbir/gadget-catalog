@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { useDispatch } from "react-redux";
 import { Form, Formik } from "formik";
-import { Divider, Button } from "semantic-ui-react";
+import { Button, Header, Message } from "semantic-ui-react";
 
 import { changePasswordSchema } from "../user.schema";
 import { changePassword } from "../user.actions";
@@ -9,11 +9,12 @@ import { TextInput } from "../../../core/client/components/FieldInputs";
 
 export default function ChangePassword() {
     const dispatch = useDispatch();
+    const [feedback, setFeedback] = useState(null);
 
     return (
         <div>
-            <h3>Change local account password</h3>
-            <Divider section/>
+            <Header as="h2" size="tiny">Password</Header>
+            {feedback && <Message size="small" positive={feedback.success} negative={!feedback.success} content={feedback.message}/>}
 
             <Formik
                 initialValues={{
@@ -23,11 +24,17 @@ export default function ChangePassword() {
                 }}
                 displayName="ChangePassword"
                 validationSchema={changePasswordSchema}
-                onSubmit={(values, actions) => {
-                    dispatch(changePassword(values));
-
-                    actions.resetForm();
-                    actions.setSubmitting(false);
+                onSubmit={async (values, actions) => {
+                    setFeedback(null);
+                    try {
+                        await dispatch(changePassword(values));
+                        actions.resetForm();
+                        setFeedback({ success: true, message: "Password updated." });
+                    } catch(error) {
+                        setFeedback({ success: false, message: typeof error.response?.data === "string" ? error.response.data : "Unable to update your password. Please try again." });
+                    } finally {
+                        actions.setSubmitting(false);
+                    }
                 }}
             >
                 {formikProps => (
@@ -50,12 +57,10 @@ export default function ChangePassword() {
                             label: "Confirm new password",
                             autoComplete: "new-password"
                         }}/>
-                        <Divider hidden/>
-                        <Button.Group>
-                            <Button type="submit" positive disabled={formikProps.isSubmitting}>Change password</Button>
-                            <Button.Or/>
-                            <Button type="reset" disabled={formikProps.isSubmitting}>Reset</Button>
-                        </Button.Group>
+                        <div className="form-actions">
+                            <Button type="reset" basic size="small" disabled={formikProps.isSubmitting} onClick={() => setFeedback(null)}>Reset</Button>
+                            <Button type="submit" color="teal" size="small" loading={formikProps.isSubmitting} disabled={formikProps.isSubmitting}>Update password</Button>
+                        </div>
                     </Form>
                 )}
             </Formik>

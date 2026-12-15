@@ -1,13 +1,13 @@
 import React, { useEffect } from "react";
 import { Form, Formik } from "formik";
-import { Divider, Button } from "semantic-ui-react";
+import { Button, Message } from "semantic-ui-react";
 import iziToast from "izitoast/dist/js/iziToast";
 import { useSelector, useDispatch } from "react-redux";
 import BrandSchema from "./brand.schema";
 import { createBrand, updateBrand, getBrand } from "./brand.actions";
 import { TextInput } from "../../core/client/components/FieldInputs";
 
-function BrandForm({id} = props) {
+function BrandForm({id, onClose} = {}) {
     const dispatch = useDispatch();
 
     useEffect(() => {
@@ -21,45 +21,37 @@ function BrandForm({id} = props) {
     return (
         <Formik
             initialValues={{
-                name: id && brand ? brand.name : ""
+                name: id && brand?._id === id ? brand.name : ""
             }}
             displayName="BrandForm"
             enableReinitialize={true}
             validationSchema={BrandSchema}
-            onSubmit={(values, actions) => {
-                if(id) {
-                    dispatch(updateBrand(values, id)).then(function() {
-                        iziToast["success"]({
-                            timeout: 3000,
-                            message: "Your changes are saved.",
-                            position: "bottomRight"
-                        });
-                    });
-                } else {
-                    dispatch(createBrand(values)).then(function() {
-                        iziToast["success"]({
-                            timeout: 3000,
-                            message: "Your changes are saved.",
-                            position: "bottomRight"
-                        });
-                        actions.resetForm();
-                    });
+            onSubmit={async (values, actions) => {
+                actions.setStatus(null);
+                try {
+                    await dispatch(id ? updateBrand(values, id) : createBrand(values));
+                    if(!id) actions.resetForm();
+                    iziToast.success({ message: "Your changes are saved.", position: "bottomRight", timeout: 3000 });
+                } catch(error) {
+                    actions.setStatus(typeof error.response?.data === "string" ? error.response.data : "Unable to save the brand. Please try again.");
                 }
-
-                actions.setSubmitting(false);
             }}
         >
             {formikProps => (
-                <Form onSubmit={formikProps.handleSubmit} className="ui form">
+                <Form className={"ui small form" + (formikProps.status ? " error" : "")}>
+                    {formikProps.status && <Message error size="small" role="alert" content={formikProps.status}/>}
                     <TextInput attributes={{
                         type: "text",
                         name: "name",
                         label: "Name",
+                        placeholder: "e.g. Canon",
                         required: true
                     }}/>
-                    <Divider hidden/>
-                    <Button type="submit" positive disabled={formikProps.isSubmitting}>Save changes</Button>
-                    <Button type="reset" disabled={formikProps.isSubmitting}>Reset</Button>
+                    <div className="form-actions">
+                        {onClose && <Button type="button" basic size="small" disabled={formikProps.isSubmitting} onClick={onClose}>Close</Button>}
+                        <Button type="reset" basic size="small" disabled={formikProps.isSubmitting}>Reset</Button>
+                        <Button type="submit" color="teal" size="small" loading={formikProps.isSubmitting} disabled={formikProps.isSubmitting}>{id ? "Save changes" : "Add brand"}</Button>
+                    </div>
                 </Form>
             )}
         </Formik>

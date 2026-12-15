@@ -1,48 +1,45 @@
 import Highcharts from "highcharts";
 import { Link } from "react-router";
-import React, { useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import React, { useEffect, useRef } from "react";
+import { useSelector } from "react-redux";
 import { Icon, Segment, Header, Button } from "semantic-ui-react";
-
-import { getCategories } from "../../../category/client/category.actions";
+import chartTheme from "../../../core/client/chartTheme";
 
 export default function CategoryChart() {
-    const dispatch = useDispatch();
+    const chartRef = useRef(null);
+    const containerRef = useRef(null);
 
-    useEffect(() => {
-        dispatch(getCategories());
-    }, [dispatch]);
+    useEffect(() => () => {
+        chartRef.current?.destroy();
+        chartRef.current = null;
+    }, []);
 
     const categories = useSelector(state => state.categoryReducer.categories);
+    const hasItems = categories.some(category => category.items?.length);
 
     useEffect(() => {
-        if(categories.length) {
-            const data = [];
-
-            categories.forEach(o => {
-                if(o.items?.length) {
-                    data.push({
-                        name: o.name,
-                        y: o.items.length
-                    });
-                } else {
-                    data.push({
-                        name: o.name,
-                        y: 0
-                    });
-                }
-            });
-
-            Highcharts.chart("category-chart", {
+        const data = categories.filter(category => category.items?.length)
+            .map(category => ({ name: category.name, y: category.items.length }));
+        if(chartRef.current) {
+            chartRef.current.series[0].setData(data, true, false);
+            return;
+        }
+        if(data.length) {
+            chartRef.current = Highcharts.chart(containerRef.current, {
                 chart: {
+                    backgroundColor: "transparent",
+                    style: { fontFamily: "inherit" },
+                    height: 420,
+                    spacing: [20, 20, 20, 20],
                     plotBackgroundColor: null,
                     plotBorderWidth: null,
                     plotShadow: false
                 },
                 title: {
-                    text: "Gadget Categories"
+                    text: null
                 },
                 tooltip: {
+                    ...chartTheme.tooltip,
                     pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>'
                 },
                 plotOptions: {
@@ -50,7 +47,8 @@ export default function CategoryChart() {
                         allowPointSelect: true,
                         cursor: "pointer",
                         dataLabels: {
-                            enabled: true
+                            enabled: true,
+                            style: { color: "var(--text-color)", textOutline: "none" }
                         },
                         showInLegend: true
                     }
@@ -61,6 +59,7 @@ export default function CategoryChart() {
                     colorByPoint: true,
                     data
                 }],
+                legend: chartTheme.legend,
                 credits: {
                     enabled: false
                 },
@@ -73,17 +72,16 @@ export default function CategoryChart() {
 
     return (
         <>
-            <div id="category-chart"></div>
+            <div id="category-chart" ref={containerRef} hidden={!hasItems}></div>
 
-            { !categories.length &&
+            { !hasItems &&
                 <Segment placeholder basic>
                     <Header icon>
-                        <Icon name="warning sign"/>
-                        Not enough data is available to generate this report.
+                        <Icon name="chart pie"/>
+                        No items to summarize yet.
+                        <Header.Subheader>Add an item to see your category breakdown.</Header.Subheader>
                     </Header>
-                    <Button primary>
-                        <Link to="/items/add" style={{color: "white"}}>Add New Item</Link>
-                    </Button>
+                    <Button as={Link} to="/items" basic size="small" content="View items"/>
                 </Segment>
             }
         </>

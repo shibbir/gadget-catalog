@@ -3,6 +3,7 @@ const request = require("supertest");
 const cookie = require("cookie-signature");
 const nodemailer = require("nodemailer");
 const crypto = require("crypto");
+const axios = require("axios");
 const { verifyRecaptcha } = require("../src/modules/core/server/recaptcha");
 
 const app = require("../src/config/server/lib/express")();
@@ -12,6 +13,91 @@ const access_token = jwt.sign({ id: global.__USERID__ }, process.env.TOKEN_SECRE
 const signed_access_token = cookie.sign(access_token, process.env.COOKIE_SECRET);
 
 describe("User Routes", function() {
+    test("Should validate local email addresses and reject oversized input", () => {
+        for(const [email, valid] of [
+            ["user@example.com", true],
+            ["user+catalog@example.com", true],
+            ["user@example", false],
+            ["user@@example.com", false],
+            ["a".repeat(20000), false]
+        ]) {
+            const user = new User({ displayName: "Test User", local: { email } });
+            expect(Boolean(user.validateSync()?.errors["local.email"])).toBe(!valid);
+        }
+    });
+
+    test("Should verify and complete Facebook data deletion with a working receipt", async () => {
+        await User.updateOne({ _id: global.__USERID__ }, {
+            $set: { facebook: { id: "123456", name: "Facebook name", email: "facebook@example.com", accessToken: "test-token" } }
+        });
+        const payload = Buffer.from(JSON.stringify({ algorithm: "HMAC-SHA256", user_id: "123456" })).toString("base64url");
+        const signature = crypto.createHmac("sha256", process.env.FACEBOOK_CLIENT_SECRET).update(payload).digest("base64url");
+        const signed_request = `${signature}.${payload}`;
+        const response = await request(app).post("/auth/facebook/data-deletion-request-callback")
+            .type("form").send({ signed_request });
+        expect(response.statusCode).toBe(200);
+        expect(response.body.confirmation_code).toMatch(/^[a-f0-9]{96}$/);
+        const user = await User.findById(global.__USERID__);
+        expect(user.facebook?.id).toBeUndefined();
+        expect(user.local.email).toBe(global.__USERNAME__);
+        expect(user.displayName).toBe(user.local.name);
+        expect(user.authVersion).toBe(1);
+        const statusUrl = new URL(response.body.url);
+        expect(statusUrl.origin).toBe(process.env.APP_URL);
+        const status = await request(app).get(statusUrl.pathname + statusUrl.search);
+        expect(status.statusCode).toBe(200);
+        expect(status.text).toContain("Completed");
+        expect((await request(app).get("/api/profile").set("Cookie", [`access_token=s:${signed_access_token}`])).statusCode).toBe(401);
+        expect((await request(app).post("/auth/facebook/data-deletion-request-callback").send({ signed_request })).statusCode).toBe(200);
+        expect((await User.findById(global.__USERID__)).authVersion).toBe(1);
+    });
+
+    test.each([undefined, "invalid", "AAAA.e30"])("Should reject invalid Facebook deletion requests: %s", async signed_request => {
+        const response = await request(app).post("/auth/facebook/data-deletion-request-callback").send({ signed_request });
+        expect(response.statusCode).toBe(400);
+        expect((await User.findById(global.__USERID__)).local.email).toBe(global.__USERNAME__);
+    });
+
+    test("Should reject forged Facebook deletion receipts", async () => {
+        const response = await request(app).get(`/auth/facebook/data-deletion-status?code=${"a".repeat(96)}`);
+        expect(response.statusCode).toBe(404);
+    });
+
+    test.each(["success", "expired token", "network failure"])("Should handle Facebook disconnect: %s", async outcome => {
+        await User.updateOne({ _id: global.__USERID__ }, {
+            $set: { facebook: { id: "facebook-test-id", email: "facebook@example.com", accessToken: "test-token" } }
+        });
+        const revoke = jest.spyOn(axios, "delete");
+        if(outcome === "success") revoke.mockResolvedValueOnce({ data: { success: true } });
+        else if(outcome === "expired token") revoke.mockRejectedValueOnce({ response: { data: { error: { code: 190 } } } });
+        else revoke.mockRejectedValueOnce(new Error("Network unavailable"));
+
+        try {
+            const response = await request(app).put("/api/auth/disconnect?provider=facebook")
+                .set("Cookie", [`access_token=s:${signed_access_token}`]);
+            expect(response.statusCode).toBe(outcome === "network failure" ? 502 : 200);
+            const user = await User.findById(global.__USERID__);
+            expect(Boolean(user.facebook?.id)).toBe(outcome === "network failure");
+            expect(user.local.email).toBe(global.__USERNAME__);
+            expect(revoke).toHaveBeenCalledWith("https://graph.facebook.com/facebook-test-id/permissions", {
+                headers: { Authorization: "Bearer test-token" }, timeout: 10000
+            });
+        } finally {
+            revoke.mockRestore();
+        }
+    });
+
+    test("Should reject disconnecting Facebook as the last sign-in method", async () => {
+        await User.updateOne({ _id: global.__USERID__ }, {
+            $set: { facebook: { id: "facebook-test-id", accessToken: "test-token" } },
+            $unset: { local: 1, google: 1 }
+        });
+        const response = await request(app).put("/api/auth/disconnect?provider=facebook")
+            .set("Cookie", [`access_token=s:${signed_access_token}`]);
+        expect(response.statusCode).toBe(400);
+        expect((await User.findById(global.__USERID__)).facebook.id).toBe("facebook-test-id");
+    });
+
     test("Should create a basic user", async () => {
         const response = await request(app)
             .post("/api/register")

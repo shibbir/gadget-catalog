@@ -3,7 +3,7 @@ import DOMPurify from "dompurify";
 import { useSelector, useDispatch } from "react-redux";
 import { FormattedDate, FormattedNumber } from "react-intl";
 import { Link, useParams, useNavigate } from "react-router";
-import { Label, Message, Icon, Divider, Grid, Image, Item, Button, Header, Card, Breadcrumb, Modal, TransitionablePortal } from "semantic-ui-react";
+import { Message, Icon, Divider, Grid, Image, Table, Button, Header, Breadcrumb, Modal, TransitionablePortal, Segment } from "semantic-ui-react";
 
 import Types from "../item.types";
 import ItemForm from "./item-form.component";
@@ -18,10 +18,12 @@ export default function ItemDetails() {
     const user = useSelector(state => state.userReducer.loggedInUser);
 
     const [itemFormVisibleState, setItemFormVisibleState] = useState(false);
+    const [selectedAssetId, setSelectedAssetId] = useState(null);
 
     useEffect(() => {
         dispatch(getItem(id));
-    }, [dispatch]);
+        setSelectedAssetId(null);
+    }, [dispatch, id]);
 
     const onDeleteItem = id => {
         if(confirm("Are you sure? All assets associated with this item will be removed too.")) {
@@ -53,144 +55,110 @@ export default function ItemDetails() {
         );
     }
 
+    const assets = item.assets || [];
+    const selectedAsset = assets.find(asset => asset._id === selectedAssetId) || assets.find(asset => asset.active) || assets[0];
+    const canEdit = user && !user.isAdmin;
+
     return (
-        <>
+        <div className="item-details">
             <Breadcrumb size="small">
                 <Link to="/items">
                     <Breadcrumb.Section>Items</Breadcrumb.Section>
                 </Link>
                 <Breadcrumb.Divider icon="right arrow"/>
-                <Link to={`/items?categoryId=${item.category._id}`}>
-                    <Breadcrumb.Section>{item.category.name}</Breadcrumb.Section>
-                </Link>
-                <Breadcrumb.Divider icon="right arrow"/>
+                { item.category && <>
+                    <Breadcrumb.Section as={Link} to={`/items?categoryId=${item.category._id}`}>{item.category.name}</Breadcrumb.Section>
+                    <Breadcrumb.Divider icon="right arrow"/>
+                </> }
                 <Breadcrumb.Section active>{item.name}</Breadcrumb.Section>
             </Breadcrumb>
 
-            <Divider hidden/>
+            <div className="item-detail-header">
+                <Header as="h1" size="medium">{item.name}</Header>
+                { canEdit && <Button.Group size="small">
+                    <Button basic icon="pencil" content="Edit" onClick={() => setItemFormVisibleState(true)}/>
+                    <Button color="red" icon="trash alternate outline" content="Delete" onClick={() => onDeleteItem(id)}/>
+                </Button.Group> }
+            </div>
 
-            <Grid>
-                <Grid.Column width={10}>
-                    {item.assets?.length > 0 ? (
-                        <Image
-                            src={(item.assets.find(x => x.active) || item.assets[0]).secure_url}
-                            alt={item.name}
-                        />
-                    ) : (
-                        <Message warning icon>
-                            <Icon name="warning sign" size="large"/>
-                            <Message.Content>
-                                <Message.Header>Warning!</Message.Header>
-                                No assets are found for this item. <Link to={`/items/${item._id}/edit`}>Consider editing the item</Link>.
-                            </Message.Content>
-                        </Message>
-                    )}
+            <Grid stackable columns={2}>
+                <Grid.Column>
+                    <div className="item-preview">
+                        { selectedAsset ? <Image src={selectedAsset.secure_url} alt={item.name}/> :
+                            <div><Icon name="camera" size="big"/><p>No photos yet</p></div>
+                        }
+                    </div>
+                    { assets.length > 0 && <>
+                        <div className="item-thumbnails" role="group" aria-label="Item photos">
+                            {assets.map((asset, index) => (
+                                <button key={asset._id} type="button" className="item-thumbnail"
+                                    aria-label={`View photo ${index + 1}${asset.active ? " (cover)" : ""}`}
+                                    aria-pressed={asset._id === selectedAsset._id}
+                                    onClick={() => setSelectedAssetId(asset._id)}>
+                                    <img src={asset.secure_url} alt=""/>
+                                </button>
+                            ))}
+                        </div>
+                        { canEdit && <Button.Group size="mini">
+                            <Button basic icon="check" content={selectedAsset.active ? "Cover photo" : "Set as cover"}
+                                disabled={selectedAsset.active}
+                                onClick={() => dispatch(setAsActiveImage(item._id, selectedAsset._id))}/>
+                            <Button color="red" icon="trash alternate outline" content="Remove"
+                                onClick={() => onDeleteImage(item._id, selectedAsset._id)}/>
+                        </Button.Group> }
+                    </> }
                 </Grid.Column>
 
-                <Grid.Column width={6}>
-                    <Item>
-                        <Item.Content>
-                            <Header as="h3">{item.name}</Header>
-                            <Divider hidden/>
+                <Grid.Column>
+                    <Segment className="item-details-panel">
+                        { typeof item.price === "number" && <div className="item-price">
+                            <FormattedNumber value={item.price} style="currency" currency={item.currency}/>
+                        </div> }
 
-                            <Item.Meta>
-                                <div>Category: <Link to={`/items?categoryId=${item.category._id}`}>{item.category.name}</Link></div>
-                                <div>Brand: <Link to={`/items?brandId=${item.brand._id}`}>{item.brand.name}</Link></div>
-                                { item.price &&
-                                    <div>Price: <FormattedNumber value={item.price} style="currency" currency={item.currency}/></div>
-                                }
-                                <div>Purchase Date: <FormattedDate value={item.purchaseDate} day="2-digit" month="long" year="numeric"/></div>
-                                { item.invoice &&
-                                    <a href={`https://res.cloudinary.com/shibbir/image/upload/fl_attachment:invoice-${item._id}/${item.invoice.public_id}`}>Download invoice</a>
-                                }
-                            </Item.Meta>
+                        <Table basic="very" compact unstackable className="item-facts">
+                            <Table.Body>
+                                <Table.Row>
+                                    <Table.Cell>Category</Table.Cell>
+                                    <Table.Cell>{item.category ? <Link to={`/items?categoryId=${item.category._id}`}>{item.category.name}</Link> : "—"}</Table.Cell>
+                                </Table.Row>
+                                <Table.Row>
+                                    <Table.Cell>Brand</Table.Cell>
+                                    <Table.Cell>{item.brand ? <Link to={`/items?brandId=${item.brand._id}`}>{item.brand.name}</Link> : "—"}</Table.Cell>
+                                </Table.Row>
+                                <Table.Row>
+                                    <Table.Cell>Purchased</Table.Cell>
+                                    <Table.Cell>{item.purchaseDate ? <FormattedDate value={item.purchaseDate} day="2-digit" month="short" year="numeric"/> : "—"}</Table.Cell>
+                                </Table.Row>
+                                { item.payee && <Table.Row>
+                                    <Table.Cell>Purchased from</Table.Cell>
+                                    <Table.Cell>{item.payee}</Table.Cell>
+                                </Table.Row> }
+                            </Table.Body>
+                        </Table>
 
-                            <Divider horizontal>Specifications</Divider>
+                        { item.invoice && <Button as="a" basic size="small" icon="file alternate outline" content="Invoice"
+                            href={item.invoice.secure_url} target="_blank" rel="noopener noreferrer"/> }
 
-                            <Item.Description>
-                                { item.description &&
-                                    <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.description, { USE_PROFILES: { html: true } }) }}></div>
-                                }
-                                { !item.description &&
-                                    <div>Not available at the moment.</div>
-                                }
-                            </Item.Description>
-                        </Item.Content>
-                    </Item>
-
-                    { user && !user.isAdmin &&
-                        <>
-                            <Divider section/>
-
-                            <Button color="blue" onClick={() => setItemFormVisibleState(true)}>
-                                <Icon name="pencil"/> Edit
-                            </Button>
-
-                            <Button color="red" onClick={() => onDeleteItem(id)}>
-                                <Icon name="trash"/> Delete
-                            </Button>
-                        </>
-                    }
+                        <Divider/>
+                        <Header as="h2" size="tiny">Specifications</Header>
+                        { item.description ?
+                            <div className="item-specifications" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.description, { USE_PROFILES: { html: true } }) }}/>
+                            : <p className="item-muted">No specifications added.</p>
+                        }
+                    </Segment>
                 </Grid.Column>
             </Grid>
 
-            { item.assets && item.assets.length > 0 &&
-                <div>
-                    <Divider hidden/>
-                    <h2>Manage assets</h2>
-                    <Divider section/>
-
-                    <Card.Group>
-                        { item.assets.map((asset) => {
-                            return (
-                                <Card key={asset._id} raised>
-                                    { asset.active &&
-                                        <Label color="teal" corner="right" size="small">
-                                            <Icon name="pin"/>
-                                        </Label>
-                                    }
-
-                                    <Card.Content className="ui center aligned">
-                                        <Image src={asset.secure_url} size="small"/>
-                                    </Card.Content>
-
-                                    { user && !user.isAdmin &&
-                                        <Card.Content extra>
-                                            <a onClick={() => dispatch(setAsActiveImage(item._id, asset._id))} disabled={asset.active}>
-                                                <Icon color="teal" name="checkmark"/>
-                                                Set as active
-                                            </a>
-
-                                            <div className="right floated">
-                                                <a onClick={() => onDeleteImage(item._id, asset._id)}>
-                                                    <Icon color="red" name="delete"/>
-                                                    Discard
-                                                </a>
-                                            </div>
-                                        </Card.Content>
-                                    }
-                                </Card>
-                            );
-                        })}
-                    </Card.Group>
-                </div>
-            }
-
             <TransitionablePortal open={itemFormVisibleState} transition={{ animation: "scale", duration: 400 }}>
-                <Modal dimmer size="small" open={true}>
-                    <Modal.Header>Item Form</Modal.Header>
-                    <Modal.Content>
+                <Modal dimmer size="small" open={true} closeIcon onClose={() => setItemFormVisibleState(false)} closeOnDimmerClick={false}>
+                    <Modal.Header>Edit item</Modal.Header>
+                    <Modal.Content scrolling>
                         <Modal.Description>
-                            <ItemForm id={id}/>
+                            <ItemForm onClose={() => setItemFormVisibleState(false)}/>
                         </Modal.Description>
                     </Modal.Content>
-                    <Modal.Actions>
-                        <Button color="black" onClick={() => setItemFormVisibleState(false)}>
-                            Close
-                        </Button>
-                    </Modal.Actions>
                 </Modal>
             </TransitionablePortal>
-        </>
+        </div>
     );
 }

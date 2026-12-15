@@ -20,12 +20,11 @@ export default function reducer(state=initialState, action) {
             return { ...state, brands: state.brands.concat(action.payload.data) };
         }
         case Types.PUT_BRAND_FULFILLED: {
-            const brands = state.brands.map(function(x) {
-                if(x._id === action.payload.data._id) {
-                    x.name = action.payload.data.name;
-                }
-                return x;
-            });
+            const brands = state.brands.map(brand => (
+                brand._id === action.payload.data._id
+                    ? { ...brand, name: action.payload.data.name }
+                    : brand
+            ));
             return { ...state, brands: brands };
         }
     }

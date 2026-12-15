@@ -8,10 +8,10 @@ const convertToSlug = string => string.toLowerCase().replace(/[^\w ]+/g, "").rep
 require("dotenv").config();
 
 mongoose.set("strictQuery", true);
-mongoose.connect(process.env.MONGODB_URI);
 
-(async function() {
+async function seed() {
     try {
+        await mongoose.connect(process.env.MONGODB_URI);
         let user = new User({
             role: "admin",
             displayName: "John Doe",
@@ -35,8 +35,12 @@ mongoose.connect(process.env.MONGODB_URI);
             { name: "Brand Y", slug: convertToSlug("Brand Y"), createdBy: user._id }
         ]);
 
-        process.exit();
-    } catch(err) {
-        console.error(err);
+    } finally {
+        await mongoose.disconnect();
     }
-})();
+}
+
+seed().catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+});

@@ -1,6 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { Outlet, Navigate, useLocation } from "react-router";
+import ThemeToggle from "./components/ThemeToggle";
 
 export default function PublicLayoutRoute() {
     const location = useLocation();
@@ -8,9 +9,12 @@ export default function PublicLayoutRoute() {
 
     return (
         loggedInUser ? (
-            <Navigate to={ location.state?.from?.pathname || "/" } state={{ from: location }} replace/>
+            <Navigate to={location.state?.from || "/"} replace/>
         ) : (
-            <Outlet/>
+            <>
+                <div className="auth-theme-controls"><ThemeToggle/></div>
+                <Outlet/>
+            </>
         )
     );
 }
